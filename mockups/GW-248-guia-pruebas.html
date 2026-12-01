@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GW-248 · Guía de pruebas · Status Quac no acumulable con cupón</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  /* ===== Modal de la tienda: calco de components/Quac/NivelQuac.vue (feature/GW-248) ===== */
+  .tienda, .tienda * { font-family: 'Poppins', sans-serif; }
+  .tienda { width:460px; flex:0 0 460px; border-radius:16px; background:#fff; box-shadow:0 4px 14px #0002; padding:26px; text-align:center; }
+  .nq-hero { background:linear-gradient(135deg,#fafafe,#f3eeff); border:1px solid rgba(118,51,255,.15); border-radius:16px; padding:18px 20px; display:flex; flex-direction:column; align-items:center; }
+  .nq-hero-label { font-size:13px; color:#5a5969; }
+  .nq-hero-value { font-size:32px; font-weight:800; color:#2e1380; line-height:1; margin-bottom:6px; font-variant-numeric:tabular-nums; }
+  .nq-hero-pill { background:#f0f0ff; padding:4px 12px; border-radius:100rem; font-size:12px; color:#5a5969; }
+  .nq-hero-pill span { font-weight:700; color:#2e1380; }
+  .bn-card { border:1px solid #ececf2; border-radius:14px; overflow:hidden; background:#fff; text-align:left; }
+  .bn-head { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 18px; background:linear-gradient(135deg,#8b2849 0%,#5a1e6d 50%,#2c0d6e 100%); color:#f5e0eb; }
+  .bn-eyebrow { font-size:9.5px; font-weight:800; letter-spacing:.15em; text-transform:uppercase; opacity:.8; }
+  .bn-name { font-size:19px; font-weight:800; line-height:1.1; }
+  .bn-points-value { display:block; font-size:19px; font-weight:800; line-height:1; }
+  .bn-points-label { font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; opacity:.75; }
+  .bn-row { display:flex; align-items:center; gap:9px; font-size:13.5px; padding:8px 0; border-top:1px solid #ececf2; color:#0e0d1a; }
+  .bn-row:first-child { border-top:none; }
+  .bn-ok, .bn-num { color:#1a9d49; font-weight:900; }
+  .bn-next { padding:8px 18px; background:#f0f0ff; font-size:11.5px; font-weight:700; color:#7633ff; }
+  .btn-cupo-quac { width:100%; background:#7633ff; color:#fff; border-radius:10px; padding:13px; font-weight:700; margin-top:22px; }
+  .marca { outline:2px solid #f59e0b; outline-offset:2px; border-radius:6px; }
+  /* ===== get-web ===== */
+  .getw { width:720px; flex:0 0 720px; background:#fff; border-radius:12px; box-shadow:0 4px 14px #0002; overflow:hidden; text-align:left; }
+  .sw { width:40px; height:22px; border-radius:999px; background:#d1d5db; position:relative; flex-shrink:0; display:inline-block; }
+  .sw::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:999px; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); }
+  .sw.on { background:#10b981; } .sw.on::after { left:20px; }
+  .sw.off-perm { opacity:.5; cursor:not-allowed; }
+  .sw.tap { box-shadow:0 0 0 4px #7633FF55; }
+  /* ===== panel de base / red ===== */
+  .panel { width:360px; flex:0 0 360px; border:2px solid #075985; border-radius:12px; background:#fff; overflow:hidden; text-align:left; }
+  .panel .cab { background:#075985; color:#fff; font-weight:700; font-size:13px; padding:.45rem .8rem; }
+  .panel .cuerpo { padding:.8rem; font-family:ui-monospace,monospace; font-size:11.5px; white-space:pre-wrap; word-break:break-word; }
+  .chip { font-size:11px; font-weight:700; padding:.15rem .55rem; border-radius:999px; display:inline-block; }
+  .chip.toca { background:#ede9fe; color:#5b21b6; }
+  .chip.ver { background:#dcfce7; color:#166534; }
+  .chip.err { background:#fee2e2; color:#991b1b; }
+  .chip.bd { background:#e0f2fe; color:#075985; }
+  .flecha { align-self:center; color:#9ca3af; font-size:26px; flex:0 0 auto; }
+  .tab.on { background:#111827; color:#fff; border-color:#111827; }
+  pre { white-space:pre-wrap; word-break:break-word; }
+  .escala { zoom:.72; }
+  @media (max-width: 700px){ .escala { zoom:.55; } }
+</style>
+</head>
+<body class="bg-gray-100 text-gray-900">
+<div class="max-w-[1600px] mx-auto px-5 py-6">
+
+  <header class="mb-5">
+    <p class="text-xs uppercase tracking-wide text-gray-500">GW-248 · Guía visual de pruebas · Tarjeta GW-248 · Sin tren (nace de main/master de cada repo)</p>
+    <h1 class="text-2xl font-bold">Checkout web: no sumar el descuento por status Quac cuando el carrito ya trae un cupón</h1>
+    <p class="text-sm text-gray-600 mt-1 max-w-5xl">Un caso por cada caso mínimo de <code>qa.md</code> §6, con el mismo número. Cada caso muestra qué preparar, qué tocar, qué debe verse en el modal de la tienda o en get-web, y qué debe quedar en la base. Los datos son de ejemplo: usa un cliente de prueba tuyo.</p>
+    <div class="flex flex-wrap gap-2 mt-3 text-xs">
+      <span class="bg-white border rounded-full px-3 py-1">get-api <b>feature/GW-248</b> · 7ab9c</span>
+      <span class="bg-white border rounded-full px-3 py-1">get-web <b>feature/GW-248</b> · 5ae14</span>
+      <span class="bg-white border rounded-full px-3 py-1">typer-web · stirpe-web · u82-web · derek-web · factory-web <b>feature/GW-248</b> (mismo diff)</span>
+      <span class="bg-white border rounded-full px-3 py-1">Ejemplo: nivel Plus (10 % y envío gratis desde $150.000) · carrito $200.000 · envío $12.000</span>
+    </div>
+  </header>
+
+  <section class="bg-white rounded-xl border p-5 mb-5">
+    <h2 class="font-bold text-lg mb-2">Antes de empezar</h2>
+    <div class="grid md:grid-cols-2 gap-5 text-sm">
+      <div>
+        <p class="font-semibold mb-1">1. SQL antes de desplegar (OPS-GW-248-2)</p>
+        <p class="text-gray-600 mb-2"><code>migracion.sql</code> §1 en <code>baguer_pro</code> antes de get-api, §2a en <code>get</code> antes de get-web y §2b después de get-web. No corras el archivo completo de una vez. Esta query debe dar una fila <code>1, 1, 1</code>:</p>
+        <pre class="bg-gray-900 text-gray-100 rounded-lg p-3 text-xs">SELECT id, cupon_envio_gratis_bloquea_descuento, cupon_quita_envio_gratis
+  FROM baguer_pro.status_quac_config;</pre>
+        <p class="font-semibold mt-3 mb-1">2. Ramas</p>
+        <pre class="bg-gray-900 text-gray-100 rounded-lg p-3 text-xs"># get-api
+git checkout feature/GW-248 &amp;&amp; composer install
+./vendor/bin/phpunit tests/Unit/V2/Quac/StatusQuacCouponRuleTest.php \
+  tests/Feature/V2/Quac/StatusQuacCuponCarritoTest.php \
+  tests/Feature/V2/Quac/StatusQuacCuponPedidoTest.php   # 21 OK
+
+# get-web
+git checkout feature/GW-248 &amp;&amp; composer install &amp;&amp; npm ci &amp;&amp; npm run build
+
+# cada tienda (node 24)
+git checkout feature/GW-248 &amp;&amp; npm ci &amp;&amp; npx nuxt build</pre>
+      </div>
+      <div>
+        <p class="font-semibold mb-1">3. Datos que hay que pedir</p>
+        <ul class="list-disc pl-5 text-gray-700 space-y-1">
+          <li>Un cliente QUAC de nivel Plus o superior, con cupo disponible.</li>
+          <li>Un cupón de rebaja (% o monto) con compra mínima, por ejemplo uno tipo NAVIDAD30 de −$30.000 que exija más de $80.000.</li>
+          <li>Un cupón de solo envío gratis, tipo ENVIOGRATIS.</li>
+          <li>En get-web: un usuario Administrador y otro que vea la pantalla sin la operación <code>editar_status_quac_cupones</code> (caso 6).</li>
+          <li>Avisa antes de mover los interruptores: cambian lo que se cobra a clientes reales en ese momento.</li>
+        </ul>
+        <p class="font-semibold mt-3 mb-1">4. Dónde ver lo que pasó</p>
+        <pre class="bg-gray-900 text-gray-100 rounded-lg p-3 text-xs">-- último cálculo de status del carrito de prueba
+SELECT t.carrito_id, t.status_quac_descuento_valor,
+       t.status_quac_envio_gratis, t.status_quac_calculado_en
+  FROM baguer_pro.store_quac_transacciones t
+ WHERE t.carrito_id = {carrito de prueba}
+ ORDER BY t.status_quac_calculado_en DESC LIMIT 3;</pre>
+        <p class="text-gray-600 mt-2">En el navegador, pestaña Red: <code>POST …/cart/quac/status/{token}</code> (o <code>…/orders/quac/status/{token}</code> en un pedido). Mira <code>status_quac.aplicacion_en_carrito.bloqueo_cupon</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <nav id="tabs" class="flex flex-wrap gap-2 mb-4"></nav>
+  <main id="caso"></main>
+
+  <footer class="text-xs text-gray-500 mt-8">Fuente: <code>docs/requirements/GW-248/qa.md</code> §6 y el código de las ramas (<code>components/Quac/NivelQuac.vue</code>, <code>resources/js/pages/quac/statusQuacCupones/Index.vue</code>, <code>QuacSimulatorModal.vue</code>). Si algo de esta guía no cuadra con <code>qa.md</code>, manda <code>qa.md</code>.</footer>
+</div>
+
+<script>
+const fmt = n => '$' + n.toLocaleString('es-CO');
+
+// ---------- Modal de status Quac en la tienda (NivelQuac.vue) ----------
+// o = { valor, cupon:'texto tras «Incluye el cupón »'|null, envio:{t:'ok'|'incluido'|'tachado', v}|null,
+//       pct:{t:'ok'|'tachado', v}|null, total, nota:true|false, marcas:[...] }
+function modal(o) {
+  const m = k => (o.marcas||[]).includes(k) ? 'marca' : '';
+  const fila = (txt, val, cls) => `<div class="flex justify-between items-center py-2 text-sm ${cls}">${txt}${val}</div>`;
+  let d = fila('<span class="text-gray-500">Valor de tu compra</span>', `<span class="font-semibold tabular-nums">${fmt(o.valor)}</span>`, '');
+  if (o.cupon) d += `<p class="text-xs text-gray-500 text-left -mt-1 pb-1 ${m('cupon')}">Incluye el cupón ${o.cupon}</p>`;
+  if (o.envio) {
+    if (o.envio.t === 'ok') d += fila('<span class="font-semibold">✓ Envío gratis Quac Plus</span>', `<span class="font-bold tabular-nums">−${fmt(o.envio.v)}</span>`, `text-[#1A9D49] ${m('envio')}`);
+    if (o.envio.t === 'incluido') d += fila('<span class="font-semibold">✓ Envío gratis Quac Plus</span>', '<span class="text-xs font-semibold">ya incluido</span>', `text-[#1A9D49] ${m('envio')}`);
+    if (o.envio.t === 'tachado') d += fila('<span class="text-left"><span class="line-through">Envío gratis Quac Plus</span><span class="block text-xs text-gray-500">No aplica: ya tienes cupón</span></span>', `<span class="line-through tabular-nums">−${fmt(o.envio.v)}</span>`, `text-gray-400 ${m('envio')}`);
+  }
+  if (o.pct) {
+    if (o.pct.t === 'ok') d += fila('<span class="font-semibold">✓ 10% descuento Quac Plus</span>', `<span class="font-bold tabular-nums">−${fmt(o.pct.v)}</span>`, `text-[#1A9D49] ${m('pct')}`);
+    if (o.pct.t === 'tachado') d += fila('<span class="text-left"><span class="line-through">10% descuento Quac Plus</span><span class="block text-xs text-gray-500">No aplica: ya tienes cupón</span></span>', `<span class="line-through tabular-nums">−${fmt(o.pct.v)}</span>`, `text-gray-400 ${m('pct')}`);
+  }
+  d += `<div class="border-t border-gray-200 flex justify-between items-center py-2 text-sm"><span class="font-extrabold text-black">Total</span><span class="font-extrabold text-[#2E1380] tabular-nums">${fmt(o.total)}</span></div>`;
+  const nota = o.nota === false ? '' : `<p class="text-xs text-gray-500 text-left mt-3 leading-relaxed px-1 ${m('nota')}">Este descuento no es acumulable con otros descuentos del comercio. <a class="text-[#7633ff] underline font-semibold">Ver términos y condiciones</a></p>`;
+  return `<div class="tienda">
+    <h3 class="text-2xl mb-1 text-[#2E1380] font-bold">Cliente Quac Plus</h3>
+    <p class="text-sm text-gray-500 mb-5">Estos son los beneficios que aplican a tu compra</p>
+    <div class="nq-hero mb-6 ${m('pagas')}"><p class="nq-hero-label">Pagas hoy</p><p class="nq-hero-value">${fmt(o.total)}</p><div class="nq-hero-pill"><p>Saldo disponible: <span>$1.250.000</span></p></div></div>
+    <p class="text-xs font-bold tracking-widest text-gray-400 uppercase mb-2">Detalle de compra</p>
+    <div class="bg-[#F8F9FA] rounded-xl py-2 px-4 w-full mb-3 text-left">${d}</div>
+    <div class="bn-card">
+      <div class="bn-head"><div><div class="bn-eyebrow">Tus beneficios</div><div class="bn-name">Quac Plus</div></div><div class="text-right"><strong class="bn-points-value">2.340</strong><span class="bn-points-label">Quacs</span></div></div>
+      <div class="px-4 pb-1"><div class="bn-row"><span class="bn-ok">✓</span>10% de descuento siempre al pagar con Quac</div><div class="bn-row"><span class="bn-ok">✓</span>Envío gratis en compras desde $150.000</div><div class="bn-row"><span class="bn-num">12</span>cuotas máximas</div></div>
+      <div class="bn-next">★ Te faltan 660 Quacs para ser Quac Gold</div>
+    </div>
+    ${nota}
+    <div class="btn-cupo-quac">Continuar a planes de pago →</div>
+  </div>`;
+}
+
+function checkout(tap) {
+  return `<div class="tienda" style="text-align:left">
+    <p class="text-lg font-bold text-[#2E1380] mb-3">Checkout · medio de pago</p>
+    <div class="rounded-lg border p-3 mb-2 text-sm">Carrito de ejemplo · subtotal $200.000 · envío $12.000</div>
+    <div class="rounded-lg border p-3 mb-2 text-sm">Cupón: <b>${tap.cupon||'sin cupón'}</b></div>
+    <div class="rounded-lg border-2 border-[#7633ff] p-3 text-sm font-semibold text-[#7633ff] ${tap.quac?'marca':''}">Cupo Quac</div>
+    <p class="text-xs text-gray-500 mt-3">Pantalla de la tienda sin cambios en GW-248: solo de referencia.</p>
+  </div>`;
+}
+
+// ---------- get-web: QUAC › Status Quac y cupones (Index.vue) ----------
+const NOMBRES = { A:'Cupón de solo envío gratis quita el %', B:'Con cupón se pierde el envío gratis' };
+function getweb(o) {
+  // o = { A, B, tap:'A'|'B'|null, ok:'texto'|null, lectura, hist:[{f,u,k,de,a}], dialog:{k, nuevo} }
+  const sw = (k) => `<span class="sw ${o[k]?'on':''} ${o.lectura?'off-perm':''} ${o.tap===k?'tap':''}"></span>`;
+  const est = v => `<span class="rounded-full border px-2 py-0.5 text-xs font-semibold ${v?'border-emerald-200 bg-emerald-50 text-emerald-700':'border-gray-200 bg-white text-gray-600'}">${v?'Encendido':'Apagado'}</span>`;
+  const hist = (o.hist||[]).length ? `<table class="w-full text-sm"><thead class="text-xs uppercase tracking-wide text-gray-500 bg-gray-50"><tr><th class="text-left px-4 py-2 font-medium">Fecha</th><th class="text-left px-4 py-2 font-medium">Usuario</th><th class="text-left px-4 py-2 font-medium">Interruptor</th><th class="text-left px-4 py-2 font-medium">Cambio</th></tr></thead><tbody class="divide-y">${o.hist.map(r=>`<tr class="${r.nueva?'bg-amber-50':''}"><td class="px-4 py-2 tabular-nums text-gray-700 whitespace-nowrap">${r.f}</td><td class="px-4 py-2">${r.u}</td><td class="px-4 py-2 text-gray-700">${NOMBRES[r.k]}</td><td class="px-4 py-2 whitespace-nowrap">${est(r.de)} → ${est(r.a)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="px-4 py-6 text-center text-sm text-gray-500">Todavía no hay cambios. Los dos interruptores están como salieron a producción: encendidos.</p>`;
+  const dlg = o.dialog ? `<div class="absolute inset-0 bg-black/40 flex items-center justify-center"><div class="w-[440px] rounded-lg bg-white p-6 space-y-4 shadow-xl">
+      <h3 class="text-base font-semibold">${o.dialog.nuevo?'Encender':'Apagar'}: ${NOMBRES[o.dialog.k].toLowerCase()}</h3>
+      <p class="text-sm text-gray-600">El cambio aplica desde ya a los carritos que calculen el status Quac en la tienda web y en venta asistida. Los pedidos ya pagados no cambian.</p>
+      <div class="flex justify-end gap-2"><span class="rounded-md border border-gray-300 px-4 py-2 text-sm">Cancelar</span><span class="rounded-md border-2 border-[#34d399] px-4 py-2 text-sm font-medium marca">Sí, cambiar</span></div></div></div>` : '';
+  return `<div class="getw relative">
+    <div class="border-b px-5 py-3 text-sm text-gray-500">QUAC <span class="mx-1">›</span> <span class="text-gray-900 font-medium">Status Quac y cupones</span></div>
+    <div class="p-5 space-y-4">
+      <div><h1 class="text-xl font-semibold">Status Quac y cupones</h1><p class="text-sm text-gray-500 mt-1">El % de descuento por status Quac no se suma cuando el carrito trae un cupón que aplicó. Aquí decides qué cupones lo quitan y si también se pierde el envío gratis del status. Aplica en la tienda web y en venta asistida.</p></div>
+      ${o.ok?`<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 marca">✓ ${o.ok}</div>`:''}
+      <section class="rounded-lg border divide-y">
+        <div class="flex items-start gap-4 p-4"><div class="flex-1"><p class="text-sm font-semibold">El cupón de solo envío gratis también quita el % de status Quac</p><p class="text-sm text-gray-500 mt-1">Encendido: cualquier cupón que aplicó quita el %. Apagado: solo lo quitan los cupones que rebajan valor (% o monto).</p><p class="text-xs text-gray-400 mt-2">Ejemplo: carrito de $200.000 con cupón ENVIOGRATIS, cliente Plus 10 %. Encendido paga $200.000; apagado paga $180.000.</p></div>${sw('A')}</div>
+        <div class="flex items-start gap-4 p-4"><div class="flex-1"><p class="text-sm font-semibold">Con cupón también se pierde el envío gratis de status Quac</p><p class="text-sm text-gray-500 mt-1">Encendido: con cupón, el status Quac no da ningún beneficio. Apagado: se quita solo el %, y el envío gratis del status se conserva.</p><p class="text-xs text-gray-400 mt-2">Ejemplo: carrito de $200.000 con cupón NAVIDAD30 (−$30.000) y envío de $12.000. Encendido paga $182.000; apagado paga $170.000.</p></div>${sw('B')}</div>
+      </section>
+      ${o.lectura?'<p class="text-xs text-gray-500 marca">Puedes ver la configuración, pero no cambiarla: te falta el permiso «Status Quac y cupones · editar».</p>':''}
+      <section class="rounded-lg border"><h2 class="px-4 py-2.5 border-b text-sm font-semibold">Historial de cambios</h2>${hist}</section>
+    </div>${dlg}
+  </div>`;
+}
+
+// ---------- Simulador de venta asistida (QuacSimulatorModal.vue) ----------
+function simulador(o) {
+  return `<div class="getw" style="width:520px;flex-basis:520px">
+    <div class="px-5 py-3 border-b text-sm text-gray-500">Venta asistida › carrito con cupón de rebaja</div>
+    <div class="p-5 space-y-4">
+      <div class="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-purple-50 p-4">
+        <div class="flex items-center gap-2 mb-2"><span class="rounded-full bg-violet-600 px-3 py-1 text-xs font-bold text-white">Plus</span><span class="text-xs text-slate-500">Cliente: <span class="font-medium text-slate-700">cc. 1000000001 - Cliente</span></span></div>
+        <div class="flex gap-1.5"><span class="rounded-lg border border-violet-100 bg-white px-2.5 py-1 text-xs font-medium text-violet-700">✓ Descuento 10%</span><span class="rounded-lg border border-violet-100 bg-white px-2.5 py-1 text-xs font-medium text-violet-700">✓ Envío gratis</span></div>
+      </div>
+      <div class="rounded-xl bg-gradient-to-r from-violet-50 to-purple-50 p-4 border border-violet-100 ${o.marca?'marca':''}">
+        <div class="flex justify-between"><div><p class="text-sm text-violet-600 font-medium">Monto a financiar</p><p class="text-2xl font-bold text-violet-900">${o.monto}</p></div><div class="text-right"><p class="text-sm text-violet-600 font-medium">Cupo disponible</p><p class="text-lg font-semibold text-green-600">$1.250.000</p></div></div>
+        ${o.ahorro?`<div class="mt-2 flex items-center gap-2 text-sm"><span class="text-slate-400 line-through">antes ${o.antes}</span><span class="rounded-md bg-green-100 px-2 py-0.5 text-xs font-bold text-green-700">Ahorro ${o.ahorro}</span></div>`:''}
+      </div>
+      <p class="text-sm text-gray-500">Elige un plan de pago: …</p>
+    </div>
+  </div>`;
+}
+function linkSimular() {
+  return `<div class="getw" style="width:360px;flex-basis:360px"><div class="p-5 space-y-3 text-sm">
+    <p class="font-semibold">Cupo Quac</p><p class="text-gray-500">Barra lateral del pedido de venta asistida, con el cupón ya aplicado al carrito.</p>
+    <p class="text-violet-700 font-semibold underline marca inline-block">Simular pago Quac</p></div></div>`;
+}
+
+const panel = (cab, txt) => `<div class="panel"><div class="cab">${cab}</div><div class="cuerpo">${txt}</div></div>`;
+
+const HOY = '1 dic 2026, 10:05 a. m.';
+const H0 = [{ f:'28 nov 2026, 4:12 p. m.', u:'Usuario de prueba', k:'B', de:false, a:true }];
+
+const BLOQUEO_1 = `"bloqueo_cupon": {
+  "descuento": true,
+  "envio_gratis": true,
+  "cupon_codigo": "NAVIDAD30",
+  "descuento_pct_no_aplicado": 10,
+  "descuento_valor_no_aplicado": 17000,
+  "envio_gratis_valor_no_aplicado": 12000
+}`;
+
+const CASOS = [
+ { n:1, t:'Cupón de rebaja', para:'Lo que originó el REQ: con un cupón que rebajó valor, el status Quac ya no suma el 10 % ni, con B encendido, el envío gratis.',
+   prep:'Interruptores A y B encendidos (como salen a PROD). Cliente Plus, carrito de $200.000, cupón de −$30.000 aplicado, envío $12.000.',
+   pasos:[
+     [checkout({cupon:'NAVIDAD30 (−$30.000)', quac:true}),'toca','Elige «Cupo Quac» como medio de pago.'],
+     [modal({valor:182000, cupon:'NAVIDAD30 (−$30.000)', envio:{t:'tachado',v:12000}, pct:{t:'tachado',v:17000}, total:182000, marcas:['envio','pct','pagas']}),'ver','Envío y 10 % tachados con «No aplica: ya tienes cupón». Pagas hoy $182.000.'],
+     [panel('Base baguer_pro', `store_quac_transacciones
+(al aprobarse el pago)
+
+status_quac_descuento_valor: <b>0</b>
+status_quac_envio_gratis:    <b>0</b>`),'bd','Aprueba el pago y revisa la transacción.'] ],
+   pasa:'El modal muestra las dos líneas tachadas, «Incluye el cupón NAVIDAD30 (−$30.000)» y «Pagas hoy $182.000». La transacción queda con <code>status_quac_descuento_valor = 0</code>.',
+   falla:'Aparece «✓ 10% descuento» en verde, o el total es $153.000 (la suma de hoy).',
+   noes:'El 10 % tachado dice −$17.000 y no −$20.000: se calcula sobre $170.000, el valor después del cupón.',
+   json:`POST /v2/{store}/cart/quac/status/{tokenCart}
+→ 200  status_quac.aplicacion_en_carrito:
+"descuento_valor_aplicado": 0,
+"envio_gratis_aplicado": false,
+"total_final": 182000,
+${BLOQUEO_1}` },
+
+ { n:2, t:'Sin cupón, nada cambia', para:'Regresión del cálculo: sin cupón, el status da el 10 % y el envío gratis como hoy. Lo único nuevo es el texto de no acumulable.',
+   prep:'El mismo carrito del caso 1, sin cupón.',
+   pasos:[
+     [checkout({quac:true}),'toca','Elige «Cupo Quac».'],
+     [modal({valor:212000, envio:{t:'ok',v:12000}, pct:{t:'ok',v:20000}, total:180000, marcas:['nota']}),'ver','10 % −$20.000, envío −$12.000, Pagas hoy $180.000 y el texto nuevo.'],
+     [panel('Navegador', `Toca «Ver términos y condiciones»
+
+→ pestaña nueva:
+quac.co/legales/terminos-y-condiciones-quac-plus`),'toca','El enlace abre en ventana nueva.'] ],
+   pasa:'«✓ 10% descuento Quac Plus −$20.000», «✓ Envío gratis Quac Plus −$12.000», «Pagas hoy $180.000», y el enlace abre en otra pestaña.',
+   falla:'Falta una de las dos líneas verdes, el total cambia, o el enlace abre en la misma pestaña.',
+   json:`→ 200  "bloqueo_cupon": null` },
+
+ { n:3, t:'Código que no aplicó', para:'Un cupón digitado que no cumplió su compra mínima no cuenta como cupón: el status sale completo.',
+   prep:'Carrito de $80.000 con un cupón que exige una compra mínima mayor (rebaja $0). Envío $12.000; no alcanza el mínimo de envío gratis Plus.',
+   pasos:[
+     [checkout({cupon:'NAVIDAD30 (no aplicó)', quac:true}),'toca','Elige «Cupo Quac».'],
+     [modal({valor:92000, pct:{t:'ok',v:8000}, total:84000, marcas:['pct','pagas']}),'ver','10 % −$8.000, Pagas hoy $84.000, sin «Incluye el cupón».'] ],
+   pasa:'El 10 % aplica (−$8.000), paga $84.000 y <b>no</b> sale la línea «Incluye el cupón».',
+   falla:'Sale algo tachado, o aparece «Incluye el cupón NAVIDAD30».',
+   json:`→ 200  "descuento_valor_aplicado": 8000,
+       "bloqueo_cupon": null` },
+
+ { n:4, t:'Apagar B', para:'Con B apagado, el cupón quita solo el 10 % y el cliente conserva el envío gratis del status. El cambio aplica en el siguiente cálculo, sin esperar caché.',
+   prep:'get-web con usuario Administrador. Ten abierto el carrito del caso 1. Avisa antes: el cambio afecta a clientes reales.',
+   pasos:[
+     [getweb({A:true, B:true, tap:'B', hist:H0}),'toca','Toca el interruptor de «Con cupón también se pierde el envío gratis…».'],
+     [getweb({A:true, B:true, hist:H0, dialog:{k:'B', nuevo:false}}),'toca','Confirma con «Sí, cambiar».'],
+     [getweb({A:true, B:false, ok:'Guardado: con cupón se pierde el envío gratis quedó apagado.', hist:[{f:HOY,u:'Tu usuario',k:'B',de:true,a:false,nueva:true}, ...H0]}),'ver','Mensaje verde y fila nueva en el historial.'],
+     [modal({valor:182000, cupon:'NAVIDAD30 (−$30.000)', envio:{t:'ok',v:12000}, pct:{t:'tachado',v:17000}, total:170000, marcas:['envio','pagas']}),'ver','Reabre el modal del caso 1: envío verde, solo el 10 % tachado, Pagas hoy $170.000.'] ],
+   pasa:'Sale «Guardado: … quedó apagado», hay una fila nueva con tu usuario y «Encendido → Apagado», y el modal muestra $170.000 sin esperar.',
+   falla:'El modal sigue en $182.000 después de reabrirlo, o el historial no suma la fila.',
+   noes:'Al terminar, vuelve a encender B: el caso deja la configuración como salió a PROD.',
+   json:`PUT /quac/status-quac-cupones
+{"interruptor": "cupon_quita_envio_gratis", "valor": false}
+→ 200 {"interruptores": {"cupon_envio_gratis_bloquea_descuento": true,
+       "cupon_quita_envio_gratis": false}, "historial": [ … ]}` },
+
+ { n:5, t:'Cupón de solo envío gratis', para:'El interruptor A decide si un cupón de solo envío gratis también quita el 10 %.',
+   prep:'Carrito de $200.000 con un cupón de solo envío gratis aplicado. Primero con A encendido; luego apágalo en get-web y reabre el modal.',
+   pasos:[
+     [modal({valor:200000, cupon:'ENVIOGRATIS (envío gratis)', envio:{t:'incluido'}, pct:{t:'tachado',v:20000}, total:200000, marcas:['envio','pct','pagas']}),'ver','A encendido: 10 % tachado, envío «ya incluido», Pagas hoy $200.000.'],
+     [getweb({A:false, B:true, ok:'Guardado: cupón de solo envío gratis quita el % quedó apagado.', hist:[{f:HOY,u:'Tu usuario',k:'A',de:true,a:false,nueva:true}, ...H0]}),'toca','Apaga A y confirma.'],
+     [modal({valor:200000, pct:{t:'ok',v:20000}, total:180000, marcas:['pct','pagas']}),'ver','A apagado: 10 % −$20.000, Pagas hoy $180.000.'] ],
+   pasa:'Con A encendido paga $200.000; con A apagado paga $180.000. Al final, A queda encendido otra vez.',
+   falla:'Con A encendido aparece el 10 % en verde, o con A apagado sigue tachado.',
+   noes:'Con A apagado el modal no muestra «Incluye el cupón …» ni «ya incluido», aunque el mockup sí pinta la línea del cupón. Los montos están bien (residual P2-3 de la auditoría).',
+   json:`A encendido → "descuento_valor_aplicado": 0, "total_final": 200000,
+"bloqueo_cupon": {"descuento": true, "envio_gratis": false,
+  "cupon_codigo": "ENVIOGRATIS", "descuento_pct_no_aplicado": 10,
+  "descuento_valor_no_aplicado": 20000, "envio_gratis_valor_no_aplicado": 0}
+
+A apagado → "descuento_valor_aplicado": 20000, "bloqueo_cupon": null` },
+
+ { n:6, t:'Sin permiso de edición', para:'Quien ve la pantalla sin la operación de edición no puede mover los interruptores.',
+   prep:'Usuario de get-web con la pantalla QUAC › Status Quac y cupones y sin <code>editar_status_quac_cupones</code> (se asigna en Permisos de Navegación).',
+   pasos:[
+     [getweb({A:true, B:true, lectura:true, hist:H0}),'ver','Interruptores deshabilitados y la nota del permiso.'],
+     [panel('PUT directo', `PUT /quac/status-quac-cupones
+{"interruptor": "cupon_quita_envio_gratis",
+ "valor": false}
+
+→ <b>403</b>`),'err','Un PUT directo con ese usuario responde 403.'] ],
+   pasa:'Los dos interruptores salen grises y no responden, aparece «Puedes ver la configuración, pero no cambiarla: te falta el permiso «Status Quac y cupones · editar».», y el PUT da 403.',
+   falla:'Se abre la confirmación, o el PUT responde 200 y el historial suma una fila.' },
+
+ { n:7, t:'Venta asistida', para:'La misma regla aplica en el simulador de get-web: con cupón de rebaja, el status no da descuento.',
+   prep:'Carrito de venta asistida con un cupón de rebaja aplicado y cliente Plus con cupo.',
+   pasos:[
+     [linkSimular(),'toca','Toca «Simular pago Quac».'],
+     [simulador({monto:'(monto sin el 10 %)', marca:true}),'ver','El monto a financiar no trae el 10 % y no sale «antes … Ahorro».'] ],
+   pasa:'El descuento de status queda en $0: «Monto a financiar» es el valor con el cupón y sin el 10 %, sin la línea «antes … Ahorro».',
+   falla:'Aparece «Ahorro» con el 10 % o el monto a financiar baja un 10 %.',
+   noes:'El simulador muestra $0 sin explicación y las fichas «Descuento 10%» y «Envío gratis» siguen visibles: son los beneficios del nivel. Es deuda aceptada, no un bug.' },
+
+ { n:8, t:'Reintento de un pedido', para:'Un pedido ya creado con cupón que se vuelve a pagar con QUAC sigue la misma regla, con los interruptores de ese momento.',
+   prep:'Un pedido creado con un cupón de rebaja que quedó sin pagar. Ábrelo desde la tienda y paga con Cupo Quac.',
+   pasos:[
+     [checkout({cupon:'del pedido', quac:true}),'toca','Página del pedido › Cupo Quac.'],
+     [modal({valor:182000, cupon:'NAVIDAD30', envio:{t:'tachado',v:12000}, pct:{t:'tachado',v:17000}, total:182000, marcas:['pct','pagas']}),'ver','Mismo resultado que el caso 1 con A y B encendidos.'],
+     [panel('Red del navegador', `POST /v2/{store}/orders/quac/status/{tokenOrder}
+
+→ 200
+"descuento_valor_aplicado": 0,
+"bloqueo_cupon": {"descuento": true,
+  "cupon_codigo": "NAVIDAD30", … }`),'bd','La llamada va por orders, no por cart.'] ],
+   pasa:'El 10 % sale tachado, el total coincide con el caso 1 y la llamada a <code>orders/quac/status</code> trae <code>bloqueo_cupon</code>.',
+   falla:'El pedido suma el 10 %, o la llamada trae <code>bloqueo_cupon: null</code> con un cupón que aplicó.' },
+];
+
+const REG = { n:'R', t:'Regresión: versión publicada', para:'Así funciona hoy en PROD, para comparar: el status Quac se suma al cupón y el modal no avisa que no es acumulable.',
+  prep:'Solo de referencia. No hay nada que probar en esta pestaña.',
+  pasos:[
+    [modal({valor:182000, envio:{t:'ok',v:12000}, pct:{t:'ok',v:17000}, total:153000, nota:false, marcas:['pct','pagas']}),'ver','Hoy: cupón de −$30.000 más 10 % y envío gratis. Pagas hoy $153.000.'],
+    [panel('Línea base (qa.md §5, 1-dic)', `Cálculos de status con cupón de rebaja
+desde el 1-nov:           <b>195</b>
+  con transaccion_estado 1: 171
+
+Con cupón de solo envío gratis: <b>1</b>`),'bd','Queries 2 y 3 de qa.md §5 antes del deploy.'] ],
+  pasa:'Después del deploy de get-api, las queries 2 y 3 de <code>qa.md</code> §5 dan 0.', falla:'Siguen apareciendo cálculos con cupón y descuento de status mayor que 0.',
+  noes:'Un cupón puesto en el carrito después de calcular el status puede aparecer en las queries hasta que el cliente vuelva a abrir el modal: mira <code>status_quac_calculado_en</code>.' };
+
+const TODOS = [...CASOS, REG];
+const CHIP = { toca:['toca','toca'], ver:['ver','debe verse'], err:['err','error esperado'], bd:['bd','en la base / red'] };
+
+function render(i){
+  const c = TODOS[i];
+  document.querySelectorAll('.tab').forEach((b,j)=>b.classList.toggle('on', j===i));
+  const pasos = c.pasos.map(([html,ch,txt],k)=>`${k?'<div class="flecha">→</div>':''}<div class="flex flex-col gap-2 items-center"><div class="escala">${html}</div><div class="max-w-[300px] text-sm text-center"><span class="chip ${CHIP[ch][0]}">${CHIP[ch][1]}</span> ${txt}</div></div>`).join('');
+  document.getElementById('caso').innerHTML = `
+  <section class="bg-white rounded-xl border p-5">
+    <h2 class="text-xl font-bold">${c.n==='R'?'':'Caso '+c.n+' · '}${c.t}</h2>
+    <p class="text-gray-700 mt-1">${c.para}</p>
+    <p class="text-sm mt-2"><b>Preparar:</b> ${c.prep}</p>
+    <div class="flex gap-3 overflow-x-auto py-4">${pasos}</div>
+    <div class="grid md:grid-cols-2 gap-3 text-sm">
+      <div class="bg-green-50 border border-green-200 rounded-lg p-3"><b>Pasa si:</b> ${c.pasa}</div>
+      <div class="bg-red-50 border border-red-200 rounded-lg p-3"><b>Falla si:</b> ${c.falla}</div>
+    </div>
+    ${c.noes?`<div class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm mt-3"><b>No es error:</b> ${c.noes}</div>`:''}
+    ${c.json?`<p class="font-semibold text-sm mt-4 mb-1">Respuesta del api</p><pre class="bg-gray-900 text-gray-100 rounded-lg p-3 text-xs">${c.json}</pre>`:''}
+    <p class="text-xs text-gray-500 mt-4">Reportar en la tarjeta GW-248: «Caso ${c.n}: pasa» o «Caso ${c.n}: falla», con la captura y el id del carrito o del pedido. Lo resaltado en naranja es lo que hay que mirar.</p>
+  </section>`;
+}
+
+const nav = document.getElementById('tabs');
+TODOS.forEach((c,i)=>{ const b=document.createElement('button'); b.className='tab px-3 py-1.5 rounded-full border border-gray-300 bg-white text-sm'; b.textContent = c.n==='R' ? 'Regresión' : `${c.n}. ${c.t}`; b.onclick=()=>render(i); nav.appendChild(b); });
+render(0);
+</script>
+</body>
+</html>
