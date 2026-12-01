@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AQ-037 · Antes y después · Códigos de la app: si el SMS está bloqueado, el código llega por llamada</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Nunito+Sans:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Nunito Sans', sans-serif; }
+  .font-display { font-family:'Poppins', sans-serif; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .slot { width:223px; height:473px; position:relative; flex-shrink:0; }
+  .phone { width:406px; height:860px; box-sizing:border-box; border-radius:48px; border:8px solid #140F26; background:#F8F8F8; position:absolute; top:0; left:0; overflow:hidden; transform:scale(.55); transform-origin:top left; box-shadow:0 20px 50px rgba(20,15,38,.18); }
+  .pc { position:absolute; inset:0; overflow:hidden; }
+  .sb { position:absolute; top:0; left:0; right:0; height:44px; padding:0 28px; display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:600; z-index:40; color:#140F26; }
+  .bg-register { background: radial-gradient(520px 380px at -10% -8%, rgba(197,197,255,.75) 0%, rgba(233,232,241,.55) 45%, rgba(248,248,248,0) 72%), #F8F8F8; }
+  .h1-app { font-family:'Poppins',sans-serif; font-size:28px; font-weight:700; line-height:1.15; color:#321185; }
+  .h3-app { font-family:'Poppins',sans-serif; font-size:18px; font-weight:700; line-height:1.25; color:#140F26; }
+  .body-app { font-size:16px; line-height:1.4; color:#140F26; }
+  .muted-app { font-size:16px; line-height:1.4; color:#A19EB5; }
+  .link-app { font-size:16px; font-weight:700; color:#7633FF; }
+  .otp { height:56px; flex:1; border:1px solid #A19EB5; border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:center; font-family:'Poppins',sans-serif; font-size:20px; font-weight:700; }
+  .btn-quac { height:50px; border-radius:10px; width:100%; font-family:'Poppins',sans-serif; font-weight:700; font-size:16px; display:flex; align-items:center; justify-content:center; gap:8px; background:#E3E3E3; color:#979796; }
+  .btn-quac.on { background:#7633FF; color:#fff; }
+  .chip-cel { display:inline-block; border-radius:10px; background:#E9E8F1; padding:7px 14px; font-weight:900; font-size:16px; color:#7633FF; }
+  .campo { height:52px; border:1px solid #A19EB5; border-radius:10px; background:#fff; display:flex; align-items:center; justify-content:space-between; padding:0 14px; font-size:16px; color:#140F26; }
+  .opt { font-size:16px; font-weight:900; color:#7633FF; text-decoration:underline; padding:6px 12px; }
+  .scrimc { position:absolute; inset:0; z-index:20; background:rgba(0,0,0,.54); display:flex; align-items:center; justify-content:center; padding:0 40px; }
+  .dlg { background:#fff; width:100%; border-radius:20px; padding:24px; }
+  .dlg-reg { background:#fff; width:280px; border-radius:14px; overflow:hidden; text-align:center; }
+  .cambia { outline:2px dashed #10b981; outline-offset:3px; border-radius:6px; }
+  .falta { outline:2px dashed #FF6464; outline-offset:3px; border-radius:6px; }
+  .chip-t { border-radius:999px; padding:2px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; display:inline-block; }
+  .flecha { align-self:flex-start; color:#94a3b8; font-size:22px; padding:0 2px; margin-top:210px; }
+  .tab { border:1px solid #e2e8f0; background:#fff; color:#334155; }
+  .tab.on { background:#312e81; border-color:#312e81; color:#fff; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-700">
+
+<header class="sticky top-0 z-50 border-b border-indigo-200 bg-indigo-50/95 px-6 py-3 backdrop-blur">
+  <p class="text-[12px] font-bold text-indigo-900">AQ-037 · Códigos de la app: si Infobip bloquea el número, el código llega por llamada y se le avisa al cliente · solo api · rama <code>master</code> de api-quac-v2 (<code>aff77</code>; la rama del REQ aún sin crear) · app <b>4.1.0</b> (<code>release/4.1.0</code>, ya en producción con actualización obligatoria): «Hoy» y «Con el ajuste» usan esa versión · tarjeta de Jira: por crear · casos reales de soporte del 27 y el 30 de noviembre · los celulares, correos y códigos de las pantallas son de ejemplo</p>
+  <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+    <div class="flex items-center gap-2"><span class="font-bold text-indigo-900">Flujo</span>
+      <div class="flex flex-wrap gap-1 rounded-lg bg-indigo-100 p-1" id="tabsFlujo"></div></div>
+    <div class="flex items-center gap-2"><span class="font-bold text-indigo-900">Lo que pasa</span>
+      <div class="flex flex-wrap gap-1 rounded-lg bg-indigo-100 p-1" id="tabsCaso"></div></div>
+  </div>
+</header>
+
+<main class="px-6 py-5">
+  <div id="resumen" class="mb-4 rounded-xl bg-white p-4 shadow-sm"></div>
+  <section class="mb-6">
+    <div class="mb-2 flex flex-wrap items-center gap-3"><span class="chip-t bg-red-100 text-red-700">Hoy en producción</span><span class="text-xs text-slate-400">app 4.1.0 + api master</span><span id="txtHoy" class="text-sm text-slate-500"></span></div>
+    <div id="filaHoy" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+  <section>
+    <div class="mb-2 flex flex-wrap items-center gap-3"><span class="chip-t bg-emerald-100 text-emerald-700">Con el ajuste</span><span class="text-xs text-slate-400">app 4.1.0 + api con AQ-037</span><span id="txtFix" class="text-sm text-slate-500"></span></div>
+    <div id="filaFix" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+
+  <section class="mt-6 grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl bg-white p-4 shadow-sm text-sm">
+      <p class="font-display font-bold" style="color:#140F26">La regla nueva</p>
+      <ol class="mt-1 list-decimal space-y-1 pl-5">
+        <li>Si el SMS o el WhatsApp del celular está bloqueado, el api llama con el código en vez de frenar. En el primer código el cliente sigue a la pantalla del código; al reenviar, ve el aviso «Te estamos llamando». La llamada gasta 1 del cupo del celular. Al armar los botones de reenvío, el api no ofrece el SMS ni el WhatsApp ya bloqueados: queda «Llamada» y lo que esté libre.</li>
+        <li>Si la llamada también falla o está apagada, sigue el aviso de bloqueo, sin gastar intento: ofrece el correo solo si ese paso está en la lista del intento (autorizar con solo celular: solo servicio al cliente; restablecer siempre ofrece el correo).</li>
+        <li>Los avisos que no son código (como «teléfono autorizado») ya no salen por un canal bloqueado: no se ve en la app.</li>
+      </ol>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow-sm text-sm">
+      <p class="font-display font-bold" style="color:#140F26">Alcance (producción, últimos 30 días, datos desde el 24-nov)</p>
+      <p class="mt-1"><b class="tnum">239</b> respuestas de bloqueo: <b class="tnum">220</b> al autorizar un teléfono (<span class="tnum">38</span> números), <span class="tnum">3</span> al crear cuenta y <span class="tnum">1</span> al restablecer. Hoy el cliente no llega a la pantalla del código; con el ajuste recibe la llamada.</p>
+      <p class="mt-1">Números con el último envío bloqueado: SMS <b class="tnum">59</b> y WhatsApp <b class="tnum">30</b>.</p>
+      <p class="mt-1">Llamadas: <span class="tnum">183</span>; <b class="tnum">23</b> rechazadas (<span class="tnum">12</span> números, todas al autorizar). Esos seguirían viendo el aviso de bloqueo, con el texto ajustado.</p>
+      <p class="mt-1 text-slate-500"><b class="tnum">12</b> avisos por SMS bloqueados dejarían de salir.</p>
+    </div>
+  </section>
+  <p class="mt-4 text-[12px] text-slate-500">Pie: «Hoy» es la app 4.1.0 (<code>origin/release/4.1.0</code>, 4.1.0+60, ya en producción con actualización obligatoria) con el api <code>master</code>. Los textos de «Hoy» salen del api (<code>origin/master</code>: el aviso de bloqueo en <code>EnvioMensajeService.php</code> líneas 179-181 y <code>ErrorCode.php</code> líneas 454 y 501) y de la app (<code>validar_identidad_screen.dart</code>: «Hemos enviado un código a tu celular» fijo, línea 385; el título y el mensaje del aviso salen del api; al crear cuenta el aviso es el diálogo de falla con «Aceptar»). El subtítulo de la validación lo manda el api (<code>config/registro.php</code>). Los textos nuevos («Te estamos llamando», el subtítulo con la llamada y el aviso de bloqueo sin correo) son la propuesta de AQ-037, aún sin código. Al restablecer, si el aviso «Te estamos llamando» llega como error, el texto sigue diciendo «correo» y el contador de reenvío no se reinicia (<code>scr_026_recuperar_validar_otp_screen.dart</code>). El correo en el aviso de bloqueo depende de la lista de pasos del intento (<code>REGISTRO_PASOS</code> y <code>AUTORIZACION_PASOS</code>); sin lista, crear cuenta y autorizar piden el correo después del celular.</p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const MASK = '311 •••• 4567', CHIP = '******4567', CORREO = 'ande*****@*****il.com', COD = '482913', DOC = '1000000000';
+const tel = (html) => `<div class="phone"><div class="sb"><span class="tnum">10:00</span><span class="tnum">100%</span></div><div class="pc">${html}</div></div>`;
+
+/* ── textos de los avisos ── */
+const T_BLOQ = 'Tu celular no está recibiendo SMS';
+const M_HOY = `No pudimos enviarte el código por SMS al ${MASK} porque tu número está bloqueado para recibir mensajes. Pide el código por correo o comunícate con servicio al cliente para que lo habiliten. No gastaste ningún intento.`;
+const M_D3 = (correo) => `No pudimos enviarte el código por SMS ni llamarte al ${MASK} porque tu número está bloqueado para recibir mensajes. ${correo ? 'Pide el código por correo o comunícate' : 'Comunícate'} con servicio al cliente para que lo habiliten. No gastaste ningún intento.`;
+const T_D5 = 'Te estamos llamando';
+const M_D5 = 'Tu número no recibe SMS. Te estamos llamando para darte el código.';
+const SUB_AUT = 'Este teléfono aún no está vinculado a tu cuenta. Para protegerla, confirmamos que eres tú.';
+const SUB_REG = 'Vamos a confirmar que eres tú para crear tu cuenta.';
+const SUB_LLAMADA = `Te vamos a llamar al ${MASK} para darte el código`;
+
+/* ── piezas ── */
+const chev = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#321185" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="margin:6px 0 0"><path d="m15 18-6-6 6-6"/></svg>`;
+const ilus = (tipo = 'cel') => `<div class="flex justify-center"><div class="flex items-center justify-center rounded-full" style="width:140px;height:140px;background:#E9E8F1">${tipo === 'cel'
+  ? '<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#7633FF" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>'
+  : '<svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#7633FF" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>'}</div></div>`;
+const pasos = () => `<div class="mt-3.5 flex items-center gap-2 text-[12px] font-bold">
+  <span class="flex items-center gap-1.5" style="color:#7633FF"><span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px] text-white" style="background:#7633FF">1</span>Celular</span>
+  <span class="h-px w-6" style="background:#C5C5FF"></span>
+  <span class="flex items-center gap-1.5" style="color:#A19EB5"><span class="flex h-5 w-5 items-center justify-center rounded-full text-[11px]" style="background:#E9E8F1">2</span>Correo</span></div>`;
+const cajas = (c = '') => `<div class="mt-3 flex gap-2">${[0,1,2,3,4,5].map(i => `<div class="otp">${c[i] || ''}</div>`).join('')}</div>`;
+/* Botones de reenvío: `lista` o, sin lista, el contador. `marca` resalta los botones que cambian. */
+const reenvio = (lista, marca = '') => lista
+  ? `<p class="mt-4 text-center text-[14px]">¿No recibiste el código?</p><p class="mt-1 text-center text-[16px]">Reenviar código por:</p><div class="flex flex-wrap justify-center"><span class="${marca}" style="display:flex;flex-wrap:wrap;justify-content:center">${lista.map(o => `<span class="opt">${o}</span>`).join('')}</span></div>`
+  : `<p class="mt-4 text-center text-[14px]">¿No recibiste el código?</p><p class="mt-1 text-center text-[14px] font-bold">Podrás reenviar el código en <span class="tnum">00:47</span></p>`;
+const boton = (txt, on) => `<div class="btn-quac ${on ? 'on' : ''}">${txt}</div>`;
+const TODOS = ['WhatsApp', 'SMS', 'Llamada'];
+
+/* Aviso de la app: modal con el título del api (autorizar y restablecer) o diálogo de falla (crear cuenta) */
+const dlgPoli = (titulo, msg, mt, mm) => `<div class="scrimc"><div class="dlg">
+  <div class="flex items-center gap-2"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7633FF" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+  <p class="h3-app ${mt}">${titulo}</p></div>
+  <p class="body-app mt-4 ${mm}">${msg}</p>
+  <p class="link-app text-center mt-6" style="padding:8px">Cerrar</p></div></div>`;
+const dlgReg = (titulo, msg, mt, mm) => `<div class="scrimc"><div class="dlg-reg">
+  <p class="${mt}" style="padding:18px 18px 6px;font-weight:700;font-size:17px;color:#140F26">${titulo}</p>
+  <p class="${mm}" style="padding:0 18px 16px;font-size:14px;line-height:1.35;color:#374957">${msg}</p>
+  <div style="border-top:1px solid #E5E5E5;padding:12px;font-size:16px;color:#7633FF">Aceptar</div></div></div>`;
+const aviso = (fondo, flujo, titulo, msg, mt = '', mm = '') => fondo + (flujo === 'registro' ? dlgReg(titulo, msg, mt, mm) : dlgPoli(titulo, msg, mt, mm));
+
+/* ── pantallas de la 4.1.0 ── */
+const cuerpo = (inner) => `<div class="bg-register" style="position:absolute;inset:0;padding:44px 20px 24px">${inner}</div>`;
+
+/* Autorizar: «Enviar código» */
+const pEnviar = () => cuerpo(`${chev}${ilus()}<p class="h1-app mt-2">Validar identidad</p>
+  <p class="muted-app mt-3">${SUB_AUT}</p>${pasos()}
+  <p class="body-app mt-6">Te enviaremos un código por SMS y WhatsApp a tu celular registrado.</p>
+  <div class="mt-3.5"><span class="chip-cel">${CHIP}</span></div>
+  <div class="mt-7">${boton('Enviar código', true)}</div>
+  <p class="mt-4 text-center text-[14px] font-bold" style="color:#7633FF">¿Necesitas ayuda?</p>`);
+
+/* Autorizar y Crear cuenta: pantalla del código del celular. `lista`: botones de reenvío (null = contador). */
+const pCodigo = (flujo, { sub, codigo = '', lista = null, marca = '', marcaLista = '' } = {}) => {
+  const reg = flujo === 'registro';
+  return cuerpo(`${chev}${ilus()}<p class="h1-app mt-2">Validar identidad</p>
+    <p class="muted-app mt-3 ${marca}">${sub || (reg ? SUB_REG : SUB_AUT)}</p>${pasos()}
+    <p class="body-app mt-5">Hemos enviado un código a tu celular <b class="tnum" style="color:#7633FF">${CHIP}</b>. Una vez lo recibas, ingrésalo.</p>
+    ${reg ? '<p class="mt-1 text-center link-app" style="font-weight:400">¿No es tu celular?</p>' : ''}
+    <p class="mt-4 text-[16px] font-bold">Ingresa el código de verificación</p>${cajas(codigo)}${reenvio(lista, marcaLista)}
+    <div class="mt-4">${boton('Continuar', !!codigo)}</div>`);
+};
+
+/* Crear cuenta: documento */
+const pDocReg = () => cuerpo(`<div style="height:20px"></div><p class="h1-app mt-3">Ingresa tu número de documento</p>
+  <p class="muted-app mt-2">Con este número de documento podrás iniciar sesión en Quac.</p>
+  <p class="mt-9 text-[16px] font-bold">Tipo de documento</p><div class="campo mt-2"><span>Cédula de ciudadanía</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A19EB5" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+  <p class="mt-6 text-[16px] font-bold">Número de documento</p><div class="campo mt-2 tnum">${DOC}</div>
+  <div class="mt-7">${boton('CONTINUAR', true)}</div>`);
+
+/* Restablecer: documento */
+const pResetDoc = () => cuerpo(`${chev}<div class="mt-5 flex justify-center"><div class="flex items-center justify-center rounded-full" style="width:80px;height:80px;background:#E9E8F1"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7633FF" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></div></div>
+  <p class="h1-app mt-4 text-center">Restablecer contraseña</p>
+  <p class="muted-app mt-3 text-center">Quac te enviará un código de verificación al correo electrónico registrado.</p>
+  <div class="campo mt-6"><span>Cédula de ciudadanía</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A19EB5" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+  <p class="mt-4 text-[14px] font-bold">Número de documento</p><div class="campo mt-2 tnum">${DOC}</div>
+  <div class="mt-7">${boton('CONTINUAR', true)}</div>`);
+
+/* Restablecer: pantalla del código (el texto dice «correo») */
+const TODOS_R = ['WhatsApp', 'SMS', 'Llamada', 'Correo'];
+const pResetCodigo = ({ codigo = '', lista = TODOS_R, marcaLista = '', marcaTexto = '' } = {}) => cuerpo(`${chev}${ilus('mail')}
+  <p class="mt-3 text-[13px] font-bold" style="color:#A19EB5;letter-spacing:.06em">RECUPERAR CONTRASEÑA</p>
+  <p class="h1-app mt-1">Validar identidad</p>
+  <p class="muted-app mt-2 ${marcaTexto}">Ingresa el código que hemos enviado a tu correo electrónico <b style="color:#140F26;font-weight:600">${CORREO}</b></p>
+  <p class="mt-5 text-[16px] font-bold">Ingresa el código de verificación:</p>${cajas(codigo)}
+  <div class="mt-6"><p class="text-center text-[16px]">Reenviar código por:</p><div class="flex flex-wrap justify-center"><span class="${marcaLista}" style="display:flex;flex-wrap:wrap;justify-content:center">${lista.map(o => `<span class="opt">${o}</span>`).join('')}</span></div></div>`);
+
+/* ── etiquetas y pasos ── */
+const G = ['igual', 'bg-slate-200 text-slate-700'], P = ['pasa', 'bg-emerald-100 text-emerald-700'], R = ['se queda aquí', 'bg-red-100 text-red-700'], V = ['cambia con el ajuste', 'bg-emerald-600 text-white'];
+const s = (html, et, txt) => ({ html: tel(html), et, txt });
+
+/* ── los casos ── */
+function armar(F, C) {
+  const reg = F === 'registro', aut = F === 'autorizar', res = F === 'restablecer';
+  const out = { titulo: '', res: '', hoyTxt: '', fixTxt: '', hoy: [], fix: [] };
+  const pc = (o) => pCodigo(F, o);
+  const inicio = () => reg ? pDocReg() : pEnviar();
+
+  if (C === 'primero') {
+    if (res) {
+      out.titulo = 'No cambia el primer código';
+      out.res = 'Al restablecer la contraseña el primer código va al correo, no al celular: el bloqueo del SMS no interviene. Lo único que cambia es la lista de botones para reenviar: el api ya no ofrece los canales bloqueados y deja «Llamada» y «Correo».';
+      out.hoyTxt = 'el código sale al correo y se ofrece todo'; out.fixTxt = 'el código sale al correo; el reenvío solo ofrece lo libre';
+      out.hoy = [s(pResetDoc(), G, 'Elige el documento y toca «CONTINUAR».'), s(pResetCodigo(), G, 'El código llega al correo. Ofrece reenviar por WhatsApp, SMS, llamada o correo, aunque SMS y WhatsApp estén bloqueados.')];
+      out.fix = [s(pResetDoc(), G, 'Igual.'), s(pResetCodigo({ lista: ['Llamada', 'Correo'], marcaLista: 'cambia' }), V, 'Igual: el código llega al correo. Los botones de reenvío ya no ofrecen SMS ni WhatsApp bloqueados.')];
+      return out;
+    }
+    out.titulo = 'Se arregla';
+    out.res = reg
+      ? 'El cliente crea su cuenta y el SMS de su número está bloqueado. Hoy el api frena con un aviso y vuelve al documento, sin llegar al código; con el ajuste el api lo llama con el código, la app sigue a la pantalla del código y el subtítulo avisa de la llamada.'
+      : 'El cliente autoriza un teléfono y el SMS de su número está bloqueado. Hoy el api frena con un aviso y el cliente no llega a la pantalla del código; con el ajuste el api lo llama con el código, la pantalla del código se abre y el subtítulo avisa de la llamada.';
+    out.hoyTxt = 'el aviso frena y no hay pantalla del código'; out.fixTxt = 'la llamada lleva el código y la pantalla del código se abre';
+    out.hoy = [
+      s(inicio(), G, reg ? 'Escribe el documento y toca «CONTINUAR»; el api intenta el SMS.' : 'Toca «Enviar código»; el api intenta el SMS y el número está bloqueado.'),
+      s(aviso(inicio(), F, T_BLOQ, M_HOY), R, reg ? 'El api frena con el aviso de bloqueo y el cliente vuelve al documento, sin código.' : 'El api frena con el aviso de bloqueo y el cliente se queda sin pantalla del código.')
+    ];
+    out.fix = [
+      s(inicio(), G, reg ? 'Igual: documento y «CONTINUAR».' : 'Igual: toca «Enviar código».'),
+      s(pc({ sub: SUB_LLAMADA, marca: 'cambia', lista: ['Llamada'], marcaLista: 'cambia' }), V, 'El api llama con el código y la app sigue a la pantalla del código. El subtítulo dice que se le va a llamar y, pasado el contador, los botones de reenvío solo ofrecen «Llamada»: el SMS y el WhatsApp bloqueados ya no salen.'),
+      s(pc({ sub: SUB_LLAMADA, codigo: COD, lista: ['Llamada'] }), P, 'Escribe el código que le dicta la llamada y sigue con el siguiente paso.')
+    ];
+    return out;
+  }
+
+  if (C === 'reenvio') {
+    out.titulo = 'Se arregla';
+    out.res = 'El bloqueo llegó después del primer SMS: Infobip lo rechazó segundos después de enviarlo, y por eso el botón «SMS» seguía en la lista al armar la pantalla (con WhatsApp pasa igual). El cliente pide reenviar por ahí. Hoy ve el aviso de bloqueo; con el ajuste el api lo llama y un aviso lo dice, y el cliente sigue con las cajas del código. La llamada gasta 1 del cupo del celular.';
+    const base = (o = {}) => res ? pResetCodigo(o) : pc({ lista: TODOS, ...o });
+    out.hoyTxt = 'el aviso de bloqueo y no llega ningún código'; out.fixTxt = 'el aviso lo dice y el cliente sigue en la pantalla del código';
+    out.hoy = [
+      s(base(), G, 'El primer SMS salió y Infobip lo rechazó segundos después, así que «SMS» aún está en la lista. Toca «SMS» (o «WhatsApp»).'),
+      s(aviso(base(), F, T_BLOQ, M_HOY), R, 'El api frena con el aviso de bloqueo. No llega ningún código.')
+    ];
+    out.fix = [
+      s(base(), G, 'Igual: toca «SMS» (o «WhatsApp») y el número ya está bloqueado.'),
+      s(aviso(base(), F, T_D5, M_D5, 'cambia', 'cambia'), V, 'El api llama con el código y avisa: «' + M_D5 + '» Título «' + T_D5 + '».'),
+      s(base({ codigo: COD, ...(res ? { marcaTexto: 'falta' } : {}) }), P, 'Cierra el aviso y sigue en la pantalla del código: escribe el que le dicta la llamada.' + (res ? ' Limitación: el texto sigue diciendo «correo» y el contador de reenvío no se reinicia.' : ''))
+    ];
+    return out;
+  }
+
+  if (C === 'falla') {
+    out.titulo = 'Cambia el texto';
+    out.res = 'El número está bloqueado y la llamada tampoco sale (el número la rechaza o la llamada está apagada). Sigue el aviso de bloqueo, sin gastar intento: el texto ya no manda al correo cuando ese paso no está en la lista del intento.'
+      + (res ? ' Al restablecer el correo siempre está, así que el aviso lo sigue ofreciendo.' : ' En producción el intento normal pide solo el celular, así que el aviso queda solo con servicio al cliente; el intento de riesgo pide celular y correo, y ahí lo ofrece).');
+    const correo = res;
+    const fondo = () => res ? pResetCodigo() : inicio();
+    out.hoyTxt = !res ? 'el aviso manda al correo aunque el paso no lo tenga' : 'el aviso de bloqueo, sin decir que la llamada falló';
+    out.fixTxt = 'sigue sin código, pero el texto dice a dónde ir';
+    out.hoy = [
+      s(fondo(), G, res ? 'Toca «SMS» al reenviar.' : (reg ? 'Escribe el documento y toca «CONTINUAR».' : 'Toca «Enviar código».')),
+      s(aviso(fondo(), F, T_BLOQ, M_HOY, '', !res ? 'falta' : ''), R, !res ? 'El aviso dice «Pide el código por correo», pero en este intento no hay paso de correo para pedirlo.' : 'El aviso dice «Pide el código por correo o comunícate con servicio al cliente».')
+    ];
+    out.fix = [
+      s(fondo(), G, 'Igual: el número está bloqueado y la llamada tampoco sale.'),
+      s(aviso(fondo(), F, T_BLOQ, M_D3(correo), '', 'cambia'), V, correo
+        ? 'Sigue el aviso, ahora dice que la llamada tampoco salió. Conserva el correo y servicio al cliente.'
+        : 'Sigue el aviso, ahora dice que la llamada tampoco salió. Ya no manda al correo: solo servicio al cliente.')
+    ];
+    return out;
+  }
+
+  /* libre */
+  out.titulo = 'No cambia';
+  out.res = 'El SMS del cliente no está bloqueado: llega normal y el cliente sigue como siempre. El ajuste solo actúa cuando el canal está bloqueado.';
+  out.hoyTxt = 'el SMS llega'; out.fixTxt = 'sin cambios';
+  const libre = () => res
+    ? [s(pResetDoc(), G, 'Elige el documento y toca «CONTINUAR».'), s(pResetCodigo(), G, 'El código llega al correo.')]
+    : [s(inicio(), G, reg ? 'Escribe el documento y toca «CONTINUAR».' : 'Toca «Enviar código».'), s(pc({}), G, 'El SMS llega y el cliente escribe el código.')];
+  out.hoy = libre(); out.fix = libre();
+  return out;
+}
+
+/* ── pantalla ── */
+const FLUJOS = [['autorizar', 'Autorizar teléfono'], ['registro', 'Crear cuenta'], ['restablecer', 'Restablecer contraseña']];
+const CASOS = [['primero', '1. Primer código con SMS bloqueado'], ['reenvio', '2. Reenviar por SMS o WhatsApp bloqueado'], ['falla', '3. Bloqueado y la llamada también falla'], ['libre', '4. SMS libre: no cambia']];
+let F = 'autorizar', C = 'primero';
+
+const pinta = (ps) => ps.map((p, k) => (k ? '<span class="flecha">→</span>' : '') + `<div class="flex flex-col"><div class="slot">${p.html}</div>
+  <p class="mt-2 w-[223px] text-[12px]"><b class="tnum">${k + 1}.</b> <span class="chip-t ${p.et[1]}">${p.et[0]}</span><br>${p.txt}</p></div>`).join('');
+const tabs = (id, lista, actual, fn) => {
+  $(id).innerHTML = lista.map(([k, t]) => `<button data-k="${k}" class="tab rounded-md px-3 py-1 font-semibold ${k === actual ? 'on' : ''}">${t}</button>`).join('');
+  document.querySelectorAll(id + ' .tab').forEach(b => b.onclick = () => { fn(b.dataset.k); pintar(); });
+};
+function pintar() {
+  tabs('#tabsFlujo', FLUJOS, F, k => F = k);
+  tabs('#tabsCaso', CASOS, C, k => C = k);
+  const r = armar(F, C);
+  const nombreCaso = CASOS.find(c => c[0] === C)[1].replace(/^\d\. /, '');
+  $('#resumen').innerHTML = `<p class="font-display font-bold" style="color:#140F26">${r.titulo} · ${nombreCaso.charAt(0).toLowerCase() + nombreCaso.slice(1)}</p><p class="mt-1 text-sm">${r.res}</p>`;
+  $('#txtHoy').textContent = r.hoyTxt;
+  $('#txtFix').textContent = r.fixTxt;
+  $('#filaHoy').innerHTML = pinta(r.hoy);
+  $('#filaFix').innerHTML = pinta(r.fix);
+}
+pintar();
+</script>
+</body>
+</html>
