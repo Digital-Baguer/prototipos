@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AQ-042 · Antes y después · El aviso de teléfono autorizado deja de alarmar al cliente que solo actualizó la app</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { quac:'#7633FF', quacdark:'#321185', lavender:'#E9E8F1', txt:'#140F26', muted:'#A19EB5', err:'#FF6464' },
+  fontFamily: { display:['Poppins','sans-serif'] }
+} } }
+</script>
+<style>
+  body { font-family:'Nunito Sans', sans-serif; }
+  .font-display { font-family:'Poppins', sans-serif; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  /* Teléfono a 360x740 escalado al 62 % */
+  .slot { width:224px; height:460px; position:relative; flex-shrink:0; }
+  .phone { width:360px; height:740px; border-radius:44px; border:10px solid #140F26; background:#F8F8F8; position:absolute; top:0; left:0; overflow:hidden; transform:scale(.62); transform-origin:top left; box-shadow:0 20px 40px rgba(20,15,38,.18); }
+  .barra { height:30px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:13px; font-weight:700; color:#140F26; }
+  .marca { border-radius:6px; padding:1px 4px; }
+  .marca.mal { background:#FEE2E2; box-shadow:0 0 0 2px #FCA5A5; }
+  .marca.bien { background:#D1FAE5; box-shadow:0 0 0 2px #6EE7B7; }
+  .chip-t { border-radius:999px; padding:2px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+  .flecha { align-self:center; color:#94a3b8; font-size:22px; padding:0 2px; margin-top:-60px; }
+  .tab { border:1px solid #e2e8f0; background:#fff; color:#334155; }
+  .tab.on { background:#312e81; border-color:#312e81; color:#fff; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-700">
+<header class="sticky top-0 z-50 border-b border-indigo-200 bg-indigo-50/95 px-6 py-3 backdrop-blur">
+  <p class="text-[12px] font-bold text-indigo-900">AQ-042 (número tentativo) · El aviso de teléfono autorizado deja de alarmar al cliente que solo actualizó la app · api-quac-v2 <code>origin/master aff77</code> (aún sin rama) · sin tarjeta todavía</p>
+  <p class="mt-0.5 text-[12px] text-indigo-800">Caso real: un cliente real. Instaló o actualizó la app nueva el 12-nov y entró por primera vez el 29-nov a las 05:21 am con su mismo iPhone. Le llegaron el SMS y el correo de «se autorizó un teléfono nuevo» y preguntó por WhatsApp si alguien había entrado. Son de ejemplo: el nombre del cliente, los 4 dígitos del celular y los datos del cambio de celular y de la selfie.</p>
+  <div class="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px]">
+    <div class="flex items-center gap-2"><span class="font-bold text-indigo-900">Lo que hizo el cliente</span>
+      <div class="flex flex-wrap gap-1 rounded-lg bg-indigo-100 p-1" id="tabsCaso">
+        <button data-c="actualizo" class="tab rounded-md px-3 py-1 font-semibold">instaló o actualizó la app y entró</button>
+        <button data-c="cambio" class="tab rounded-md px-3 py-1 font-semibold">cambió de celular y entró desde otro teléfono</button>
+        <button data-c="selfie" class="tab rounded-md px-3 py-1 font-semibold">alguien falló la selfie de riesgo</button>
+      </div></div>
+    <div class="flex items-center gap-2"><span class="font-bold text-indigo-900">Dónde lo ve</span>
+      <div class="flex flex-wrap gap-1 rounded-lg bg-indigo-100 p-1" id="tabsCanal">
+        <button data-k="sms" class="tab rounded-md px-3 py-1 font-semibold">SMS</button>
+        <button data-k="correo" class="tab rounded-md px-3 py-1 font-semibold">correo</button>
+      </div></div>
+    <div class="flex items-center gap-2"><span class="font-bold text-indigo-900">Interruptor del aviso</span>
+      <div class="flex flex-wrap gap-1 rounded-lg bg-indigo-100 p-1" id="tabsSw">
+        <button data-s="off" class="tab rounded-md px-3 py-1 font-semibold">apagado (por defecto)</button>
+        <button data-s="on" class="tab rounded-md px-3 py-1 font-semibold">encendido</button>
+      </div></div>
+  </div>
+</header>
+<main class="px-6 py-5">
+  <div id="resumen" class="mb-4 rounded-xl bg-white p-4 shadow-sm"></div>
+  <section class="mb-6">
+    <div class="mb-2 flex items-center gap-3"><span class="chip-t bg-red-100 text-red-700">Hoy en producción</span><span id="txtHoy" class="text-sm text-slate-500"></span></div>
+    <div id="filaHoy" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+  <section>
+    <div class="mb-2 flex items-center gap-3"><span class="chip-t bg-emerald-100 text-emerald-700">Con el ajuste</span><span id="txtFix" class="text-sm text-slate-500"></span></div>
+    <div id="filaFix" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+  <section class="mt-6 grid gap-4 md:grid-cols-3">
+    <div class="rounded-xl bg-white p-4 shadow-sm text-sm">
+      <p class="font-display font-bold text-txt">La regla nueva</p>
+      <ol class="mt-1 list-decimal space-y-0.5 pl-5">
+        <li>Variable <code>AVISO_DISPOSITIVO_AUTORIZADO_ACTIVO</code> en <code>config/autorizacion.php</code>. Si no está o vale <code>false</code>, queda apagada.</li>
+        <li>Apagada: no sale el SMS ni el correo del teléfono autorizado cuando el aviso iría al mismo celular que acaba de recibir el código.</li>
+        <li>Encendida: sale con el texto nuevo («Entraste a tu cuenta desde…»), que dice por qué pasa.</li>
+        <li>Siempre salen, sin importar la variable: el aviso al celular anterior después de un cambio de celular (con el enlace para bloquear) y el de selfie de riesgo rechazada.</li>
+      </ol>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow-sm text-sm">
+      <p class="font-display font-bold text-txt">Alcance (PROD, desde el 20-nov)</p>
+      <p class="mt-1"><b class="tnum">17.284</b> autorizaciones de teléfono. Casi todas son clientes que pasan a la app nueva: la app nueva crea un identificador distinto, aunque el teléfono sea el mismo, y por eso cada una manda un SMS y un correo de «teléfono nuevo».</p>
+      <p class="mt-2 text-slate-500">Falta saber cuántas fueron con aviso al celular anterior (las que siguen saliendo). El túnel a PROD estaba caído al generar esta página; la cifra se saca en <code>/iniciar</code>.</p>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow-sm text-sm">
+      <p class="font-display font-bold text-txt">Lo que no cambia</p>
+      <ul class="mt-1 list-disc space-y-0.5 pl-5">
+        <li>Lo que la app pide para autorizar un teléfono: la clave y el código por SMS siguen igual.</li>
+        <li>La app publicada no cambia: los avisos salen del api.</li>
+        <li>La evidencia: un aviso que no sale porque la variable está apagada queda anotado en el log como omitido.</li>
+        <li>El WhatsApp sigue sin enviarse: no tiene plantilla en Infobip.</li>
+        <li>El aviso cuando se aprueba una compra desde un teléfono va en un REQ aparte.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const SAC = '6077000225', WA = '312 460 5748';
+const TEL = 'iPhone (iOS 27.2.1)';
+const M = (txt, ok) => `<span class="marca ${ok ? 'bien' : 'mal'}">${txt}</span>`;
+const barra = (hora='05:22') => `<div class="barra"><span>${hora}</span><span class="flex items-center gap-1"><span class="inline-block h-2 w-4 rounded-sm bg-txt"></span></span></div>`;
+const cabSms = `<div class="border-b border-slate-200 px-4 pb-3 pt-2 text-center">
+    <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-slate-300 font-bold text-white">Q</div>
+    <p class="mt-1 text-[13px] font-semibold text-txt">QUAC</p></div>`;
+const burbuja = (html, hora='Hoy 5:21 a. m.') => `<p class="mt-4 text-center text-[11px] text-slate-400">${hora}</p>
+    <div class="mx-3 mt-2 max-w-[290px] rounded-2xl rounded-bl-md bg-slate-100 px-3.5 py-2.5 text-[15px] leading-snug text-txt">${html}</div>`;
+
+/* ---------- Pantallas ---------- */
+const P = {
+  /* Hoy: EnviarAvisoDispositivoJob::mensajeAutorizado() */
+  smsHoy: (enlace) => `<div class="h-full bg-white">${barra()}${cabSms}${burbuja(
+      `QUAC: Hoy 29/11/2026 a las 05:21 am ${enlace ? "se autorizó un teléfono nuevo" : M("se autorizó un teléfono nuevo", false)} - ${TEL} - para entrar a tu cuenta. Si fuiste tú, no hagas nada. Si no fuiste tú, ${enlace ? 'bloquéalo aquí: <span class="text-blue-600 underline">quac.co/b/7Hk2Q</span>, ' : ''}llama al ${SAC} opción 2 o escríbenos al WhatsApp ${WA}.`)}</div>`,
+  /* Propuesta: texto nuevo con la variable encendida */
+  smsNuevo: () => `<div class="h-full bg-white">${barra()}${cabSms}${burbuja(
+      `QUAC: ${M(`Entraste a tu cuenta desde ${TEL} el 29/11 a las 05:21 am. Esto pasa al instalar o actualizar la app.`, true)} Si no fuiste tú, llama al ${SAC} opción 2.`)}</div>`,
+  /* Hoy: EnviarAvisoDispositivoJob::mensajeIntentoFallido() */
+  smsSelfie: () => `<div class="h-full bg-white">${barra()}${cabSms}${burbuja(
+      `QUAC: Hoy 29/11/2026 a las 05:21 am alguien intentó autorizar un teléfono nuevo en tu cuenta y no pasó la verificación. Si no fuiste tú, escríbenos al WhatsApp ${WA}.`)}</div>`,
+  /* Bandeja sin aviso nuevo (variable apagada) */
+  smsNada: () => `<div class="h-full bg-white">${barra()}
+      <p class="px-4 pt-2 font-display text-[28px] font-extrabold text-txt">Mensajes</p>
+      <div class="mx-4 mt-3 rounded-xl bg-slate-100 px-3 py-2 text-[14px] text-slate-400">Buscar</div>
+      <div class="mt-3 border-b border-slate-100 px-4 py-3">
+        <div class="flex items-center justify-between"><p class="text-[15px] font-bold text-txt">QUAC</p><p class="text-[12px] text-slate-400">5:21 a. m.</p></div>
+        <p class="mt-0.5 text-[14px] text-slate-500">QUAC: Tu código de verificación es 4•••••. No lo compartas con nadie…</p></div>
+      <div class="mx-4 mt-6 rounded-2xl p-4 text-center text-[14px] font-semibold" style="background:#D1FAE5;color:#065F46">${M('Sin aviso de «teléfono nuevo»', true)}<br><span class="font-normal">Solo el código que el cliente acaba de usar.</span></div>
+    </div>`,
+  /* Hoy: emails/autorizacion_dispositivo.blade.php */
+  correoHoy: () => `<div class="h-full bg-white">${barra()}
+      <div class="border-b border-slate-200 px-4 py-3">
+        <p class="text-[17px] font-bold leading-tight text-txt">${M('Se autorizó un teléfono nuevo en tu cuenta QUAC', false)}</p>
+        <p class="mt-1 text-[12px] text-slate-500">QUAC · 29 nov, 5:21 a. m.</p></div>
+      <div class="px-4 py-3" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
+        <p style="color:#6A1B9A;font-size:22px;font-weight:700">Hola, Carlos</p>
+        <p class="mt-2 text-[14px]">El 29/11/2026 a las 05:21 am ${M('se autorizó un teléfono nuevo', false)} en tu cuenta QUAC:</p>
+        <div class="mt-3 px-3 py-2.5 text-[14px] font-bold" style="background:#F5F5F5;border-left:4px solid #6A1B9A">${TEL}</div>
+        <p class="mt-3 text-[14px]">El código de verificación llegó al celular terminado en <b>8812</b>.</p>
+        <p class="mt-3 text-[16px] font-bold">Si fuiste tú</p>
+        <p class="mt-1 text-[14px]">Listo, no necesitas hacer nada. Ya puedes usar la app desde ese teléfono.</p>
+        <p class="mt-3 text-[16px] font-bold">¿No reconoces este teléfono?</p>
+        <p class="mt-1 text-[14px]">Comunícate con servicio al cliente: llama al <b style="color:#6A1B9A">${SAC} opción 2</b> o escríbenos al WhatsApp <b style="color:#6A1B9A">${WA}</b>.</p>
+        <hr class="my-3"><p style="color:#888;font-size:12px">Este es un correo automático de seguridad de QUAC. No respondas a este mensaje.</p>
+      </div></div>`,
+  /* Propuesta: correo con la variable encendida */
+  correoNuevo: () => `<div class="h-full bg-white">${barra()}
+      <div class="border-b border-slate-200 px-4 py-3">
+        <p class="text-[17px] font-bold leading-tight text-txt">${M(`Entraste a tu cuenta QUAC desde ${TEL}`, true)}</p>
+        <p class="mt-1 text-[12px] text-slate-500">QUAC · 29 nov, 5:21 a. m.</p></div>
+      <div class="px-4 py-3" style="font-family:Arial,Helvetica,sans-serif;color:#1a1a1a">
+        <p style="color:#6A1B9A;font-size:22px;font-weight:700">Hola, Carlos</p>
+        <p class="mt-2 text-[14px]">El 29/11/2026 a las 05:21 am ${M('entraste a tu cuenta QUAC desde', true)}:</p>
+        <div class="mt-3 px-3 py-2.5 text-[14px] font-bold" style="background:#F5F5F5;border-left:4px solid #6A1B9A">${TEL}</div>
+        <p class="mt-3 text-[14px]">El código de verificación llegó al celular terminado en <b>8812</b>.</p>
+        <p class="mt-3 text-[14px]">${M('Este aviso llega la primera vez que entras después de instalar o actualizar la app, aunque sea el mismo teléfono.', true)}</p>
+        <p class="mt-3 text-[16px] font-bold">Si fuiste tú</p>
+        <p class="mt-1 text-[14px]">No necesitas hacer nada.</p>
+        <p class="mt-3 text-[16px] font-bold">¿No fuiste tú?</p>
+        <p class="mt-1 text-[14px]">Comunícate con servicio al cliente: llama al <b style="color:#6A1B9A">${SAC} opción 2</b> o escríbenos al WhatsApp <b style="color:#6A1B9A">${WA}</b>.</p>
+        <hr class="my-3"><p style="color:#888;font-size:12px">Este es un correo automático de seguridad de QUAC. No respondas a este mensaje.</p>
+      </div></div>`,
+  /* Bandeja de correo sin el aviso */
+  correoNada: () => `<div class="h-full bg-white">${barra()}
+      <p class="px-4 pt-2 font-display text-[28px] font-extrabold text-txt">Recibidos</p>
+      <div class="mt-3 border-b border-slate-100 px-4 py-3 opacity-60">
+        <div class="flex items-center justify-between"><p class="text-[15px] font-bold text-txt">QUAC</p><p class="text-[12px] text-slate-400">27 nov</p></div>
+        <p class="mt-0.5 text-[14px] text-slate-500">Tu extracto de noviembre ya está disponible</p></div>
+      <div class="mx-4 mt-6 rounded-2xl p-4 text-center text-[14px] font-semibold" style="background:#D1FAE5;color:#065F46">${M('Sin correo de «teléfono nuevo»', true)}<br><span class="font-normal">El cliente entra y sigue con su compra.</span></div>
+    </div>`,
+  /* Correo de selfie: hoy no existe; el aviso es solo SMS */
+  correoNoAplica: () => `<div class="h-full bg-white">${barra()}
+      <p class="px-4 pt-2 font-display text-[28px] font-extrabold text-txt">Recibidos</p>
+      <div class="mx-4 mt-6 rounded-2xl bg-slate-100 p-4 text-center text-[14px] text-slate-500">Este aviso no manda correo, ni hoy ni con el ajuste. Solo SMS.</div></div>`,
+  /* Lo que pasa después: el cliente escribe a servicio al cliente */
+  soporte: () => `<div class="h-full" style="background:#EFEAE2">${barra('08:26')}
+      <div class="flex items-center gap-2 px-3 py-2" style="background:#F6F6F6">
+        <div class="flex h-9 w-9 items-center justify-center rounded-full bg-quac font-bold text-white">Q</div>
+        <div><p class="text-[14px] font-bold text-txt">QUAC Servicio al cliente</p><p class="text-[11px] text-slate-500">en línea</p></div></div>
+      <div class="mx-3 mt-4 ml-auto max-w-[270px] rounded-xl rounded-tr-sm px-3 py-2 text-[14px] text-txt" style="background:#D9FDD3">
+        ${M('¿Por qué dice «se autorizó un nuevo teléfono»?', false)} ¿Alguien entró a mi cuenta? Yo no cambié de celular.<p class="mt-1 text-right text-[10px] text-slate-500">8:26 a. m.</p></div>
+      <div class="mx-3 mt-2 ml-auto max-w-[270px] rounded-xl rounded-tr-sm px-3 py-2 text-[14px] text-txt" style="background:#D9FDD3">
+        ¿Es por la actualización? ¿El sistema la toma como un equipo nuevo?<p class="mt-1 text-right text-[10px] text-slate-500">8:26 a. m.</p></div>
+      <div class="mx-3 mt-4 rounded-xl bg-white px-3 py-2 text-[12px] italic text-slate-500">Un asesor revisa el log de accesos para responderle.</div>
+    </div>`,
+};
+
+/* ---------- Recorridos: [pantalla, marca, pie] ---------- */
+function recorrido(C, K, fix, S) {
+  if (C === 'actualizo') {
+    if (!fix) return [
+      [K === 'sms' ? P.smsHoy(false) : P.correoHoy(), 'pasa', K === 'sms'
+        ? 'Llega al mismo celular que recibió el código hace unos segundos. Dice «teléfono nuevo», aunque es el mismo iPhone de siempre.'
+        : 'Al buzón del cliente, con el asunto «Se autorizó un teléfono nuevo». No explica que pasa por actualizar la app.'],
+      [P.soporte(), 'queda', 'El cliente cree que otra persona entró y escribe a servicio al cliente. Un asesor tiene que revisar el log para responderle.'],
+    ];
+    if (S === 'off') return [
+      [K === 'sms' ? P.smsNada() : P.correoNada(), 'cambia', K === 'sms'
+        ? 'No sale el aviso. El cliente solo tiene el código que acaba de poner; no hay nada que lo alarme.'
+        : 'No sale el correo. Queda anotado en el log como omitido por la variable.'],
+    ];
+    return [
+      [K === 'sms' ? P.smsNuevo() : P.correoNuevo(), 'cambia', K === 'sms'
+        ? 'Dice «Entraste a tu cuenta» y explica que pasa al instalar o actualizar la app. Es más corto: una sola línea de contacto.'
+        : 'El asunto y el cuerpo dicen «Entraste a tu cuenta» y explican la actualización. El cliente lo lee como un inicio de sesión, no como un intruso.'],
+    ];
+  }
+  if (C === 'cambio') {
+    const p = K === 'sms'
+      ? [P.smsHoy(true), 'igual', 'Va al celular anterior, que es distinto del que recibió el código. Lleva el enlace para bloquear. Es el caso de fraude que el aviso sí protege.']
+      : [P.correoHoy(), 'igual', 'El correo sale con el texto de hoy: aquí sí puede ser un teléfono ajeno.'];
+    return [p];
+  }
+  /* selfie */
+  return [K === 'sms'
+    ? [P.smsSelfie(), 'igual', 'El teléfono nunca quedó autorizado. Sale siempre, aunque la variable esté apagada.']
+    : [P.correoNoAplica(), 'igual', 'Este caso no manda correo.']];
+}
+const MARCA = { queda:['bg-red-100 text-red-700','se queda aquí'], cambia:['bg-emerald-600 text-white','cambia con el ajuste'], igual:['bg-slate-200 text-slate-600','igual'], pasa:['bg-slate-200 text-slate-600','pasa'] };
+const pintarFila = (sel, pasos) => {
+  $(sel).innerHTML = pasos.map(([html, m, pie], i) => `${i ? '<span class="flecha">→</span>' : ''}
+    <figure class="flex flex-col gap-2">
+      <div class="slot"><div class="phone">${html}</div></div>
+      <figcaption class="w-[224px] text-[12px] leading-snug">
+        <span class="chip-t ${MARCA[m][0]}">${i+1} · ${MARCA[m][1]}</span>
+        <p class="mt-1 text-slate-600">${pie}</p>
+      </figcaption>
+    </figure>`).join('');
+};
+const RES = {
+  actualizo: ['Instaló o actualizó la app y entró con su mismo teléfono.', 'Es el caso que origina el ajuste. La app nueva crea un identificador distinto, el api lo ve como un teléfono que no conoce y, después del código, avisa de un «teléfono nuevo». El cliente cree que otra persona entró a su cuenta.'],
+  cambio:    ['Cambió de celular y entró desde otro teléfono.', 'El aviso va al celular anterior, que no recibió el código, y lleva el enlace para bloquear. Es el único caso donde el aviso protege, así que sale siempre, con el texto de hoy.'],
+  selfie:    ['Alguien intentó autorizar un teléfono y no pasó la selfie de riesgo.', 'El teléfono nunca quedó autorizado. El aviso sale siempre y no cambia.'],
+};
+let C = 'actualizo', K = 'sms', S = 'off';
+function render(){
+  document.querySelectorAll('#tabsCaso .tab').forEach(b => b.classList.toggle('on', b.dataset.c === C));
+  document.querySelectorAll('#tabsCanal .tab').forEach(b => b.classList.toggle('on', b.dataset.k === K));
+  document.querySelectorAll('#tabsSw .tab').forEach(b => b.classList.toggle('on', b.dataset.s === S));
+  const [tit, txt] = RES[C];
+  $('#resumen').innerHTML = `<p class="font-display font-bold text-txt">${K === 'sms' ? 'SMS' : 'Correo'} · ${tit}</p><p class="mt-1 text-sm">${txt}</p>`;
+  $('#txtHoy').textContent = C === 'actualizo' ? 'El cliente recibe la alarma y escribe a soporte.' : 'El aviso sale como hoy.';
+  $('#txtFix').textContent = C !== 'actualizo' ? 'Igual que hoy, con la variable apagada o encendida.'
+    : (S === 'off' ? 'Variable apagada: no sale el aviso.' : 'Variable encendida: sale con el texto nuevo.');
+  pintarFila('#filaHoy', recorrido(C, K, false, S));
+  pintarFila('#filaFix', recorrido(C, K, true, S));
+}
+document.querySelectorAll('#tabsCaso .tab').forEach(b => b.onclick = () => { C = b.dataset.c; render(); });
+document.querySelectorAll('#tabsCanal .tab').forEach(b => b.onclick = () => { K = b.dataset.k; render(); });
+document.querySelectorAll('#tabsSw .tab').forEach(b => b.onclick = () => { S = b.dataset.s; render(); });
+render();
+</script>
+</body>
+</html>
