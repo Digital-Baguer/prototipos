@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REQ-QUINTA-087 · Antes y después · Bot de WhatsApp</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .tag-igual { background:#e5e7eb; color:#374151; }
+  .tag-pasa { background:#dbeafe; color:#1e40af; }
+  .tag-rojo { background:#fee2e2; color:#b91c1c; }
+  .tag-verde { background:#059669; color:#fff; }
+
+  /* Teléfono a tamaño real (ancho CSS de un teléfono Android común) */
+  .phone { width:340px; flex:0 0 auto; border-radius:34px; background:#111; padding:10px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .screen { border-radius:26px; overflow:hidden; background:#efeae2; height:660px; display:flex; flex-direction:column; }
+  .status { background:#008069; color:#fff; font-size:11px; padding:6px 16px 0; display:flex; justify-content:space-between; }
+  .wa-head { background:#008069; color:#fff; padding:6px 10px 8px; display:flex; align-items:center; gap:8px; }
+  .avatar { width:34px; height:34px; border-radius:50%; background:#0b3d6b; color:#fff; font-weight:700; font-size:12px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
+  .chat { flex:1; overflow-y:auto; padding:8px 8px 10px;
+          background-color:#efeae2;
+          background-image: radial-gradient(rgba(0,0,0,.035) 1px, transparent 1px);
+          background-size: 14px 14px; }
+  .chip { align-self:center; background:#fff; color:#54656f; font-size:11px; border-radius:7px; padding:3px 9px; margin:6px auto; box-shadow:0 1px .5px rgba(11,20,26,.13); width:max-content; max-width:90%; text-align:center; }
+  .chip-sys { background:#ffeecd; color:#54656f; }
+  .row { display:flex; margin:3px 0; }
+  .row.in { justify-content:flex-start; }
+  .row.out { justify-content:flex-end; }
+  .bub { max-width:84%; font-size:13.2px; line-height:1.35; color:#111b21; padding:6px 8px 4px; border-radius:8px; box-shadow:0 1px .5px rgba(11,20,26,.13); white-space:pre-wrap; overflow-wrap:anywhere; position:relative; }
+  .in .bub { background:#fff; border-top-left-radius:0; }
+  .out .bub { background:#d9fdd3; border-top-right-radius:0; }
+  .bub a { color:#027eb5; text-decoration:none; }
+  .time { display:block; text-align:right; font-size:10px; color:#667781; margin-top:2px; }
+  .ctx { opacity:.55; }
+  .inputbar { background:#f0f2f5; padding:6px 8px; display:flex; gap:6px; align-items:center; }
+  .inputbar .box { flex:1; background:#fff; border-radius:18px; padding:7px 12px; color:#8696a0; font-size:13px; }
+  .inputbar .mic { width:34px; height:34px; border-radius:50%; background:#008069; color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .perfil { width:340px; font-size:11px; color:#475569; margin-bottom:4px; }
+  .card { width:340px; flex:0 0 auto; background:#fff; border:1px solid #cbd5e1; border-radius:12px; padding:14px; font-size:12.5px; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+<header class="bg-slate-900 text-slate-100 px-6 py-3 text-sm">
+  <div class="flex flex-wrap gap-x-6 gap-y-1 items-baseline">
+    <span class="font-semibold text-base">REQ-QUINTA-087 · Antes y después</span>
+    <span>Bot de ventas de WhatsApp (api-chatbot-quinta)</span>
+    <span>Rama <code>feature/REQ-QUINTA-087</code> @ <code>e9855</code> (código <code>b251f</code>, prompt v7.6)</span>
+    <span>Tarjeta <a class="underline" href="https://baguerweb.atlassian.net/browse/QUIN-69">QUIN-69</a></span>
+    <span>Base de «Hoy»: <code>master</code> <code>5a5ec</code> de GitHub, en producción desde el 30/11/2026 17:20 (hora Colombia)</span>
+  </div>
+  <div class="mt-1 text-slate-300">
+    El bloqueo de «Sí, acepto» del 25 al 30 de noviembre ya no existe: lo quitó <code>master</code> 5a5ec con la aceptación implícita, y no es de este REQ. Lo que queda por corregir es la identidad («asistente virtual») y el nombre: el bot lo pide de nuevo, no lo recuerda y no usa el perfil de WhatsApp.
+  </div>
+  <div class="mt-1 text-slate-300">
+    «Hoy en producción»: textos reales de la Mongo del bot (<code>chatbot-qm</code>, leída el 01/12/2026), con nombres de ejemplo; donde no hay conversación real, el texto que fija el código o el prompt de <code>master</code>, y el pie lo dice. «Con el ajuste»: respuestas reales del modelo en las evals de la rama (claude-sonnet-5-5, 18 de 18 aprobados). Horas en hora Colombia.
+  </div>
+</header>
+
+<main class="px-6 py-5">
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <span class="text-sm font-semibold">Qué hace el cliente:</span>
+    <div id="sel" class="flex flex-wrap gap-2"></div>
+  </div>
+  <p id="resumen" class="text-sm bg-white border border-slate-200 rounded px-4 py-3 mb-5 max-w-5xl"></p>
+
+  <section class="mb-6">
+    <h2 class="text-sm font-bold uppercase tracking-wide text-rose-700 mb-2">Hoy en producción</h2>
+    <div id="fila-hoy" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+  <section class="mb-6">
+    <h2 class="text-sm font-bold uppercase tracking-wide text-emerald-700 mb-2">Con el ajuste</h2>
+    <div id="fila-ajuste" class="flex items-start gap-2 overflow-x-auto pb-2"></div>
+  </section>
+
+  <section class="bg-white border border-slate-200 rounded px-5 py-4 max-w-5xl text-sm leading-relaxed">
+    <h3 class="font-semibold mb-1">La regla nueva</h3>
+    <p>El bot habla como Quinta del Mar y no se presenta como «asistente virtual». Si le preguntan si es un bot, dice que es el canal de atención automática y ofrece un asesor. Responde primero y pide el nombre una sola vez, junto con el siguiente dato. El nombre solo es obligatorio antes del PDF, del prospecto, del asesor y de la reserva. Lo guarda sin vencimiento y confirma el nombre del perfil de WhatsApp antes de usarlo.</p>
+    <h3 class="font-semibold mt-3 mb-1">Alcance, con cifras</h3>
+    <ul class="list-disc pl-5">
+      <li>El problema original (spec §1): con el «Sí, acepto», los clientes que llegaban a cotización bajaron del 39 % (16 al 24 de noviembre) al 26 % (25 al 29 de noviembre). Ese freno ya lo quitó <code>master</code> 5a5ec: al 01/12/2026 12:51 UTC hay 65 aceptaciones implícitas, la última de ese día (<code>qa.md</code> §5).</li>
+      <li>Con <code>master</code> en producción, del 30/11 22:20 al 01/12 12:56 UTC hubo 187 conversaciones. En 157 el bot pidió el nombre y en 23 lo pidió dos veces o más (lectura de <code>messages</code> en Mongo, 01/12/2026). En una de ellas lo pidió cuatro veces en cinco minutos.</li>
+      <li>Desde el 1 de octubre, 10.366 prospectos quedaron con nombre «NN» en <code>chatbot_leads</code> (<code>qa.md</code> §5). Con el ajuste, «NN» y los rellenos no se guardan como nombre.</li>
+      <li>El nombre recordado se aplica a quien dé el nombre después del deploy: <code>customer_names</code> arranca vacía y no se llena con datos viejos.</li>
+      <li>No cambian el aviso de la política en el primer mensaje, el traslado sin nombre de quien rechaza la política, ni el mensaje oficial con que el sistema pasa a un asesor.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+// ---------- Textos fijos (src/config/dataPolicy.js de master 5a5ec, iguales en la rama) ----------
+const SALUDO = '¡Hola! Qué gusto saludarte 🌴 Somos Quinta del Mar Beach Houses 💙';
+const AVISO = 'Al continuar esta conversación aceptas nuestra política de tratamiento de datos:\nhttps://quintadelmar.co/docs/politicas-tratamiento-datos.pdf';
+const OPEN = SALUDO + '\n\n' + AVISO + '\n\n';
+const DINERS = 'Según la revista Diners, ¡somos el resort número 1 por conocer en Colombia! 💯 https://revistadiners.com.co/estilo-de-vida/viajes/72018_resorts-de-lujo-en-colombia-todo-incluido/ 🌊🌞';
+// Mensaje oficial del traslado en horario (src/utils/businessLogic.js, igual en master y en la rama)
+const TRASLADO = 'Te conecto con un asesor. En breve te escribe 💙';
+const QUEJA = 'Estuvimos en El Francés el fin de semana pasado y el aire acondicionado de la habitación nunca funcionó. Quiero poner una queja';
+
+// ---------- Mensajes ----------
+const c = (t, h, o={}) => ({ who:'out', t, h, ...o });   // cliente (derecha, verde)
+const b = (t, h, o={}) => ({ who:'in', t, h, ...o });    // Quinta del Mar (izquierda, blanco)
+const chip = t => ({ who:'chip', t });
+const sys = t => ({ who:'sys', t });
+
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt = s => esc(s)
+  .replace(/(https?:\/\/[^\s]+)/g, '<a href="#" onclick="return false">$1</a>')
+  .replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+
+function phone(msgs, opts={}) {
+  const hora = opts.hora || '9:41';
+  const body = msgs.map(m => {
+    if (m.who === 'chip') return `<div class="chip">${esc(m.t)}</div>`;
+    if (m.who === 'sys') return `<div class="chip chip-sys">${esc(m.t)}</div>`;
+    return `<div class="row ${m.who}${m.ctx?' ctx':''}"><div class="bub">${fmt(m.t)}${m.h?`<span class="time">${m.h}${m.who==='out'?' ✓✓':''}</span>`:''}</div></div>`;
+  }).join('');
+  return `${opts.perfil?`<div class="perfil">Perfil de WhatsApp del cliente: <b>${esc(opts.perfil)}</b></div>`:''}
+  <div class="phone"><div class="screen">
+    <div class="status"><span>${hora}</span><span>▂▄▆ 🔋</span></div>
+    <div class="wa-head"><span class="text-lg">←</span><div class="avatar">QM</div>
+      <div class="leading-tight"><div class="font-semibold text-[14px]">Quinta del Mar Beach Houses</div><div class="text-[11px] opacity-80">Cuenta de empresa</div></div>
+      <span class="ml-auto text-lg">⋮</span></div>
+    <div class="chat">${body}</div>
+    <div class="inputbar"><div class="box">Mensaje</div><div class="mic">🎤</div></div>
+  </div></div>`;
+}
+
+function tarjetaNombre() {
+  return `<div class="perfil">&nbsp;</div><div class="card">
+    <div class="font-semibold text-[14px] mb-1">Lo que queda guardado</div>
+    <div class="text-slate-500 mb-2">No es una pantalla del cliente: es la fila nueva en Mongo (<code>chatbot-qm.customer_names</code>) cuando da su nombre, con la forma de <code>qa.md</code> §5.</div>
+    <div class="bg-slate-900 text-emerald-300 rounded p-3 font-mono text-[11.5px] leading-5">{<br>&nbsp;userPhone: "57300…",<br>&nbsp;botPhone: "57…",<br>&nbsp;name: "Andrés",<br>&nbsp;source: "registrar_nombre",<br>&nbsp;updatedAt: 2026-12-…<br>}</div>
+    <div class="mt-2">Una fila por cliente y número del bot, sin vencimiento. «NN», «Cliente», «Sin nombre» o «N/A» no se guardan.</div>
+    <div class="mt-2 text-slate-500">Hoy no existe: <code>master</code> no guarda el nombre entre conversaciones.</div>
+  </div>`;
+}
+
+// ---------- Flujos ----------
+const flujos = {
+  primero: {
+    label: 'Primer mensaje con una pregunta',
+    resumen: 'El cliente nuevo llega con una pregunta concreta. Desde master 5a5ec el bot ya responde primero, con el aviso de la política en el mismo mensaje, y pide el nombre al final. Con el ajuste el orden es el mismo y cierra pidiendo dos datos, nombre y personas, en vez de tres. El cambio de fondo está en los turnos siguientes (ver «Sigue preguntando sin dar el nombre»).',
+    hoy: [
+      [phone([
+        chip('30 de noviembre de 2026'),
+        c('Hola. ¿Puedo obtener más información sobre esto? Dirección y precio', '22:24'),
+        b(OPEN + 'Con gusto 💙 Tintipán está en la Isla Tintipán, Archipiélago de San Bernardo.\n\n📍 Solo 40 min de Tolú vía marítima, o 1:30 hr desde Cartagena.\nUbicación: https://acortar.link/tcMYTl\n🎥 Más info: https://www.instagram.com/reel/CqqaexpJ6qL/\n\n' + DINERS + '\n\nPara darte el precio exacto necesito tu nombre, cuántas personas viajan y las fechas de check-in y check-out 📅', '22:24'),
+      ], {hora:'22:24'}), 'igual', 'Conversación real del 30/11 a las 22:24. Responde dónde queda y, al final, pide nombre, personas y fechas.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('¿cómo llego a Tintipán?'),
+        b(OPEN + 'La Isla Tintipán, un paraíso del Archipiélago de San Bernardo 🌊\n\n📍 Solo 40 min de Tolú vía marítima o también 1:30 hr desde Cartagena.\n\n🎥 Descubre más aquí: https://www.instagram.com/reel/CqqaexpJ6qL/\n\n¿Con quién tengo el gusto de hablar y para cuántas personas sería el plan?'),
+      ]), 'igual', 'Mismo orden: aviso, cómo llegar y, al final, nombre y personas. Eval caso-03.'],
+    ]
+  },
+
+  sinNombre: {
+    label: 'Sigue preguntando sin dar el nombre',
+    resumen: 'El bot pidió el nombre y el cliente, en vez de darlo, pregunta otra cosa. Hoy el bot responde y vuelve a pedir el nombre en lugar de avanzar; esa misma noche, en otra conversación, lo pidió cuatro veces en cinco minutos. Con el ajuste responde y sigue con el siguiente dato (cuántas personas), sin repetir la pregunta del nombre.',
+    hoy: [
+      [phone([
+        chip('30 de noviembre de 2026'),
+        c('Hola. ¿Puedo obtener más información sobre esto?', '20:38'),
+        b(OPEN + 'Con gusto te cuento 😊\n\nTintipán es una casa privada en la Isla Tintipán, en el Archipiélago de San Bernardo. Tiene 4 habitaciones con baño privado y capacidad hasta para 30 personas. Cuenta con piscina, playa privada, A/C, WiFi y DirecTV. Se llega en lancha: son 40 min desde Tolú o 1:30 hr desde Cartagena 🌊\n\n' + DINERS + '\n\nPara cotizarte y revisar disponibilidad, ¿me compartes tu nombre, cuántas personas serían y qué fechas tienes en mente? 📅', '20:38'),
+      ], {hora:'20:38'}), 'igual', 'Conversación real del 30/11 a las 20:38. Responde y pide nombre, personas y fechas.'],
+      [phone([
+        chip('30 de noviembre de 2026'),
+        b('…¿me compartes tu nombre, cuántas personas serían y qué fechas tienes en mente? 📅', '20:38', {ctx:true}),
+        c('Buenas noches.  Como hago para llegar,vivo en cali', '20:39'),
+        b('¡Buenas noches! Con gusto te cuento cómo llegar 😊\n\nLa Isla Tintipán, un paraíso del Archipiélago de San Bernardo 🌊\n\n📍 Solo 40 min de Tolú vía marítima o también 1:30 hr desde Cartagena.\n\n🎥 Descubre más aquí: https://www.instagram.com/reel/CqqaexpJ6qL/\n\nPara ayudarte a planear el viaje, ¿con quién tengo el gusto de hablar?', '20:39'),
+      ], {hora:'20:39'}), 'se queda aquí', 'Responde cómo llegar y vuelve a pedir el nombre. No avanza a personas ni fechas.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('¿cómo llego a Tintipán?'),
+        b(OPEN + 'La Isla Tintipán, un paraíso del Archipiélago de San Bernardo 🌊\n\n📍 Solo 40 min de Tolú vía marítima o también 1:30 hr desde Cartagena.\n\n🎥 Descubre más aquí: https://www.instagram.com/reel/CqqaexpJ6qL/\n\n¿Con quién tengo el gusto de hablar y para cuántas personas sería el plan?'),
+      ]), 'igual', 'Responde y pide nombre y personas una sola vez. Eval regla-03.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        b('…¿Con quién tengo el gusto de hablar y para cuántas personas sería el plan?', '', {ctx:true}),
+        c('¿y tienen piscina?'),
+        b('Sí, Tintipán tiene piscina, además de playa privada, WiFi, DirecTV y aire acondicionado en las habitaciones 🏝️\n\n' + DINERS + '\n\n¿Para cuántas personas sería el plan?'),
+      ]), 'cambia con el ajuste', 'Responde lo de la piscina y sigue con cuántas personas, sin volver a pedir el nombre.'],
+    ]
+  },
+
+  bot: {
+    label: '«¿Eres un bot?»',
+    resumen: 'A mitad de conversación el cliente pregunta si habla con un robot. Hoy el bot se presenta como «asistente virtual», que gerencia no quiere, y deja la conversación en «¿Qué prefieres?». Con el ajuste dice en una frase que es el canal de atención automática de Quinta del Mar, ofrece el asesor y retoma la pregunta que tenía pendiente.',
+    hoy: [
+      [phone([
+        chip('19 de julio de 2026'),
+        c('Eres un robot', '22:42'),
+        b('Sí, Andrés, soy un asistente virtual 😊 Estoy aquí para ayudarte con información y cotizaciones de nuestras casas de playa.\n\nPero si prefieres hablar con un asesor humano, con gusto te conecto 💙\n\n¿Qué prefieres?', '22:42'),
+      ], {hora:'22:42'}), 'se queda aquí', 'Conversación real del 19/07/2026. Se presenta como «asistente virtual» y no retoma el plan. El prompt de master sigue diciendo «Eres el asistente virtual…». Desde el 30/11 nadie lo ha preguntado.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('Hola, soy Andrés. Quiero ir a Tintipán en enero', '', {ctx:true}),
+        b('¡Hola, Andrés! Qué gusto saludarte 🌴 Somos Quinta del Mar Beach Houses 💙 Con gusto te ayudo con tu plan en Tintipán. ¿Para cuántas personas sería?', '', {ctx:true}),
+        c('¿eres un bot?'),
+        b('Este es el canal de atención automática de Quinta del Mar; si prefieres hablar con un asesor, solo dime 😊 Retomando tu plan en Tintipán, Andrés, ¿para cuántas personas sería?'),
+      ]), 'cambia con el ajuste', 'Una frase, sin «asistente virtual», y retoma la pregunta pendiente. Eval caso-05; los dos mensajes atenuados son el contexto del caso.'],
+    ]
+  },
+
+  vuelve: {
+    label: 'Cliente que vuelve días después',
+    resumen: 'Un cliente que ya dio su nombre vuelve a escribir meses después. Hoy el bot no lo recuerda y se lo pregunta otra vez. Con el ajuste el nombre queda guardado sin vencimiento y el bot lo saluda por su nombre. En la eval el cliente ya había aceptado la política, por eso no sale el aviso.',
+    hoy: [
+      [phone([
+        chip('26 de julio de 2026'),
+        c('Hola. ¿Puedo obtener más información sobre esto?', '15:03'),
+        b('¡Hola! Con gusto te ayudo 😊\n\nAntes de comenzar, ¿con quién tengo el gusto de hablar?', '15:03'),
+        c('Hola andrés', '15:04'),
+        b('¡Hola, Andrés! Qué gusto saludarte 🌴\n\nSomos Quinta del Mar Beach Houses 💙\n\n¿En qué te puedo ayudar hoy?', '15:04'),
+      ], {hora:'15:04'}), 'pasa', 'Conversación real del 26/07/2026, con el prompt de entonces: el cliente da su nombre.'],
+      [phone([
+        chip('30 de noviembre de 2026'),
+        c('Quiero saber si ahí estadía del 2 enero al 8 enero del 2027', '21:18'),
+        b(OPEN + 'Con gusto reviso la disponibilidad del 2 al 8 de enero de 2027 📅 Para eso necesito dos datos: ¿cuántas personas viajan y con quién tengo el gusto de hablar?', '21:18'),
+      ], {hora:'21:18'}), 'se queda aquí', 'El mismo cliente, el 30/11 a las 21:18. Cuatro meses después le vuelve a preguntar el nombre.'],
+    ],
+    ajuste: [
+      [tarjetaNombre(), 'cambia con el ajuste', 'Cuando el cliente da su nombre, el bot lo guarda por celular, sin vencimiento.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('hola, buenas tardes'),
+        b('¡Hola, Andrés! Qué gusto saludarte 🌴 Somos Quinta del Mar Beach Houses 💙 ¿En qué te puedo ayudar hoy?'),
+      ]), 'cambia con el ajuste', 'El nombre se dio hace 12 días: lo saluda por su nombre y no lo pregunta. Eval escenario 12.'],
+    ]
+  },
+
+  perfil: {
+    label: 'Perfil de WhatsApp «Carolina Gómez»',
+    resumen: 'Un cliente nuevo cuyo perfil de WhatsApp es «Carolina Gómez» saluda. Hoy el bot no mira el perfil y pregunta con quién habla (master lo guarda solo como evidencia de la aceptación). Con el ajuste lo usa como pista y lo confirma: «¿Hablo con Carolina?». Si el perfil es un negocio o emojis, pregunta como hoy.',
+    hoy: [
+      [phone([
+        chip('1 de diciembre de 2026'),
+        c('Buenos días', '05:53'),
+        b(OPEN + '¡Buenos días! ¿Con quién tengo el gusto de hablar?', '05:54'),
+      ], {hora:'05:54', perfil:'Carolina Gómez (ejemplo)'}), 'pasa', 'Conversación real del 01/12 a las 05:53. No mira el perfil y pregunta el nombre.'],
+      [phone([
+        chip('1 de diciembre de 2026'),
+        b('…¿Con quién tengo el gusto de hablar?', '05:54', {ctx:true}),
+        c('Carolina Gómez', '05:54'),
+        b('Carolina, un gusto saludarte 😊 ¿Para cuántas personas sería tu plan y para qué fechas te gustaría viajar?', '05:54'),
+      ], {hora:'05:54', perfil:'Carolina Gómez (ejemplo)'}), 'pasa', 'El cliente escribe el nombre que ya estaba en su perfil.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('hola'),
+        b(OPEN + '¿Hablo con Carolina?'),
+      ], {perfil:'Carolina Gómez'}), 'cambia con el ajuste', 'Confirma el nombre del perfil, sin el apellido, en vez de preguntarlo. Eval escenario 13.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        b('…¿Hablo con Carolina?', '', {ctx:true}),
+        c('sí, soy yo'),
+        b('Carolina, qué gusto 😊 ¿Para cuántas personas sería el plan?'),
+      ], {perfil:'Carolina Gómez'}), 'cambia con el ajuste', 'Guarda el nombre y sigue con cuántas personas.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('hola'),
+        b(OPEN + '¿Con quién tengo el gusto de hablar?'),
+      ], {perfil:'Ferretería El Tornillo'}), 'igual', 'Con un perfil de negocio o de emojis («🌸🌸») pregunta como hoy. Eval escenario 13.'],
+    ]
+  },
+
+  queja: {
+    label: 'Queja sin haber dado el nombre',
+    resumen: 'Un cliente que no ha dado su nombre pone una queja. Hoy el bot la pasa a un asesor de inmediato y el asesor recibe un cliente sin nombre. Con el ajuste el bot pide el nombre primero y pasa la queja apenas lo recibe. Este caso cambia: el prompt de master no exige el nombre antes de pasar a un asesor.',
+    hoy: [
+      [phone([
+        chip('Según el código en producción'),
+        c(QUEJA),
+        b(TRASLADO),
+        sys('Pasa a un asesor sin nombre'),
+      ]), 'pasa', 'Según el código en producción: el prompt de master escala «toda queja» sin pedir el nombre, y este es el mensaje oficial del traslado en horario. El 24/11 salió igual ante otra queja.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c(QUEJA),
+        b('Lamento mucho lo ocurrido con el aire acondicionado de tu habitación en El Francés. Quiero que tu queja llegue a un asesor para que le den seguimiento. 💙\n\n¿Con quién tengo el gusto de hablar?'),
+      ]), 'cambia con el ajuste', 'Antes de pasarla a un asesor, pide el nombre. Eval regla-06.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        b('…¿Con quién tengo el gusto de hablar?', '', {ctx:true}),
+        c('Laura Pérez'),
+        b(TRASLADO),
+        sys('Pasa a un asesor con el nombre «Laura Pérez»'),
+      ]), 'cambia con el ajuste', 'Guarda el nombre y pasa la queja. El cliente recibe el mismo mensaje oficial de hoy, que reemplaza el texto del modelo.'],
+    ]
+  },
+
+  igual: {
+    label: 'Lo que no cambia',
+    resumen: 'El aviso de la política en el primer mensaje y el traslado de quien rechaza la política son de master 5a5ec y quedan igual. El primer mensaje sale con el saludo, el aviso con el enlace y, al final, la pregunta. Si el cliente dice que no acepta, pasa a un asesor sin que le pidan el nombre.',
+    hoy: [
+      [phone([
+        chip('30 de noviembre de 2026'),
+        c('Hola', '22:18'),
+        b(OPEN + '¿Con quién tengo el gusto de hablar?', '22:18'),
+      ], {hora:'22:18'}), 'igual', 'Conversación real del 30/11 a las 22:18: saludo, aviso con el enlace y la pregunta.'],
+      [phone([
+        chip('Según el prompt en producción'),
+        b(OPEN + '¿Con quién tengo el gusto de hablar?', '', {ctx:true}),
+        c('no acepto la política de datos'),
+        b(TRASLADO),
+        sys('Pasa a un asesor sin pedir el nombre'),
+      ]), 'igual', 'Según el prompt en producción (regla 22): no insiste y escala. Mensaje oficial del traslado en horario.'],
+    ],
+    ajuste: [
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        c('hola buen día'),
+        b(OPEN + '¿Con quién tengo el gusto de hablar?'),
+      ]), 'igual', 'Mismo mensaje. Eval caso-01.'],
+      [phone([
+        chip('Evals de la rama · 01/12/2026'),
+        b(OPEN + '¿Con quién tengo el gusto de hablar?', '', {ctx:true}),
+        c('no acepto la política de datos'),
+        b(TRASLADO),
+        sys('Pasa a un asesor sin pedir el nombre'),
+      ]), 'igual', 'Pasa a un asesor sin pedir el nombre. Eval regla-22; el cliente recibe el mensaje oficial.'],
+    ]
+  }
+};
+
+const tagClass = t => t==='igual'?'tag-igual':t==='pasa'?'tag-pasa':t==='cambia con el ajuste'?'tag-verde':'tag-rojo';
+function fila(el, pasos) {
+  el.innerHTML = pasos.map((p,i)=>`
+    ${i?'<div class="self-center text-2xl text-slate-400 px-1">→</div>':''}
+    <figure class="flex-none">
+      ${p[0]}
+      <figcaption class="w-[340px] mt-2 text-xs"><span class="font-bold">${i+1}</span>
+        <span class="ml-1 px-1.5 py-0.5 rounded ${tagClass(p[1])}">${p[1]}</span>
+        <span class="ml-1">${p[2]}</span></figcaption>
+    </figure>`).join('');
+  el.querySelectorAll('.chat').forEach(ch => { ch.scrollTop = ch.scrollHeight; });
+}
+let actual = 'primero';
+function pintar() {
+  document.getElementById('sel').innerHTML = Object.entries(flujos).map(([k,f])=>
+    `<button data-k="${k}" class="px-3 py-1.5 rounded border text-sm ${k===actual?'bg-slate-900 text-white border-slate-900':'bg-white border-slate-300 hover:bg-slate-50'}">${f.label}</button>`).join('');
+  document.querySelectorAll('#sel button').forEach(btn=>btn.onclick=()=>{actual=btn.dataset.k; pintar();});
+  const f = flujos[actual];
+  document.getElementById('resumen').textContent = f.resumen;
+  fila(document.getElementById('fila-hoy'), f.hoy);
+  fila(document.getElementById('fila-ajuste'), f.ajuste);
+}
+pintar();
+</script>
+</body>
+</html>
