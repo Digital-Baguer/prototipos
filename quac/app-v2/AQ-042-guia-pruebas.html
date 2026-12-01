@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AQ-042 · Guía de pruebas · Aviso de teléfono autorizado: interruptor y texto nuevo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family:'Nunito Sans', sans-serif; }
+  .font-display { font-family:'Poppins', sans-serif; }
+  .slot { width:224px; height:460px; position:relative; flex-shrink:0; }
+  .phone { width:360px; height:740px; border-radius:44px; border:10px solid #140F26; background:#F8F8F8; position:absolute; top:0; left:0; overflow:hidden; transform:scale(.62); transform-origin:top left; box-shadow:0 20px 40px rgba(20,15,38,.18); }
+  .barra { height:30px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:13px; font-weight:700; color:#140F26; }
+  .chip { border-radius:999px; padding:2px 10px; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+  .flecha { align-self:center; color:#94a3b8; font-size:22px; padding:0 2px; margin-top:-60px; }
+  .tab { border:1px solid #e2e8f0; background:#fff; color:#334155; }
+  .tab.on { background:#312e81; border-color:#312e81; color:#fff; }
+  .burbuja { background:#E9E9EB; border-radius:18px; padding:10px 14px; font-size:15px; line-height:1.35; color:#111; }
+  .api { border:2px dashed #7633FF; }
+  pre { white-space:pre-wrap; }
+</style>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-700">
+<header class="sticky top-0 z-50 border-b border-indigo-200 bg-indigo-50/95 px-6 py-3 backdrop-blur">
+  <p class="text-[12px] font-bold text-indigo-900">AQ-042 · Guía de pruebas · Aviso de teléfono autorizado: interruptor para no enviarlo y texto que no alarme al cliente</p>
+  <p class="mt-0.5 text-[12px] text-indigo-800">Ramas: api-quac-v2 <code>feature/AQ-042</code> (<code>73f7a</code>) y api-crontab-v2 <code>feature/AQ-042</code> (<code>01a7a</code>). La app no cambia. Datos de ejemplo: «Martha Prueba», celular terminado en 4567, «iPhone (iOS 26.6)», 01/12 a las 09:15 am. Los textos con borde punteado los manda el api.</p>
+  <nav id="tabs" class="mt-2 flex flex-wrap gap-2 text-[12px] font-bold"></nav>
+</header>
+
+<main class="mx-auto max-w-[1400px] px-6 py-6">
+
+<section id="antes" class="caso space-y-4">
+  <h2 class="font-display text-xl font-bold text-slate-900">Antes de empezar</h2>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="rounded-xl bg-white p-4 shadow-sm">
+      <p class="font-bold text-slate-900">Ambiente</p>
+      <ol class="mt-2 list-decimal space-y-1 pl-5 text-[13px]">
+        <li>Desplegar <code>feature/AQ-042</code> de api-quac-v2 en <code>testapi-v2</code> (BD <code>quacapi_dev</code>).</li>
+        <li>No hay SQL antes. Hoy <code>quacapi_dev.var_env</code> no tiene la fila: el interruptor está apagado.</li>
+        <li>App Quac publicada (4.1.x) apuntando a <code>testapi-v2</code>. No se compila nada nuevo.</li>
+        <li>get-web DEV › Diagnóstico de la app, para el caso 5.</li>
+      </ol>
+    </div>
+    <div class="rounded-xl bg-white p-4 shadow-sm">
+      <p class="font-bold text-slate-900">Pedir antes</p>
+      <ul class="mt-2 list-disc space-y-1 pl-5 text-[13px]">
+        <li>Una cédula de prueba con celular propio y correo válido (casos 1, 2, 5).</li>
+        <li>Una cédula de prueba con fila en <code>users_cupo_celular_historial</code> cuyo <code>valor_anterior</code> sea distinto del celular actual (caso 3).</li>
+        <li>Acceso al buzón del correo de prueba y al celular que recibe los SMS.</li>
+      </ul>
+      <p class="mt-3 font-bold text-slate-900">Para encender o apagar</p>
+<pre class="mt-1 rounded bg-slate-900 p-3 text-[12px] text-emerald-200">-- encender
+INSERT INTO quacapi_dev.var_env (name, value, comments)
+VALUES ('AVISO_DISPOSITIVO_AUTORIZADO_ACTIVO','true','AQ-042 prueba')
+ON DUPLICATE KEY UPDATE value = 'true';
+-- apagar
+UPDATE quacapi_dev.var_env SET value = 'false'
+WHERE name = 'AVISO_DISPOSITIVO_AUTORIZADO_ACTIVO';</pre>
+      <p class="mt-1 text-[12px] text-slate-500">Si <code>name</code> no es único en la tabla, usar solo el <code>UPDATE</code> cuando la fila ya exista.</p>
+    </div>
+  </div>
+  <div class="rounded-xl bg-white p-4 shadow-sm">
+    <p class="font-bold text-slate-900">Dónde mirar la evidencia</p>
+<pre class="mt-1 rounded bg-slate-900 p-3 text-[12px] text-emerald-200">SELECT id, autorizado_at, avisos_json
+FROM quacapi_dev.autorizaciones_dispositivo
+WHERE documento = '{cédula de prueba}' ORDER BY id DESC LIMIT 1;
+
+SELECT proceso, suceso, created_at FROM quacapi_dev.log_activity
+WHERE proceso LIKE 'Aviso dispositivo %' ORDER BY id DESC LIMIT 5;</pre>
+  </div>
+</section>
+
+<section id="c1" class="caso hidden space-y-4"></section>
+<section id="c2" class="caso hidden space-y-4"></section>
+<section id="c3" class="caso hidden space-y-4"></section>
+<section id="c4" class="caso hidden space-y-4"></section>
+<section id="c5" class="caso hidden space-y-4"></section>
+<section id="c6" class="caso hidden space-y-4"></section>
+<section id="reg" class="caso hidden space-y-4"></section>
+
+</main>
+
+<script>
+const SMS_NUEVO = 'QUAC: Entraste a tu cuenta desde iPhone (iOS 26.6) el 01/12 a las 09:15 am. Esto pasa al instalar o actualizar la app. Si no fuiste tú, llama al 6077000225 opción 2.';
+const SMS_ENLACE = 'QUAC: Hoy 01/12/2026 a las 09:15 am se autorizó un teléfono nuevo - iPhone (iOS 26.6) - para entrar a tu cuenta. Si fuiste tú, no hagas nada. Si no fuiste tú, bloquéalo aquí: {enlace}, llama al 6077000225 opción 2 o escríbenos al WhatsApp {WhatsApp SAC}.';
+const SMS_FALLIDO = 'QUAC: Hoy 01/12/2026 a las 09:15 am alguien intentó autorizar un teléfono nuevo en tu cuenta y no pasó la verificación. Si no fuiste tú, escríbenos al WhatsApp {WhatsApp SAC}.';
+const SMS_CODIGO = 'QUAC: tu código de verificación es 123456.';
+
+const chipC = { toca:'bg-indigo-100 text-indigo-800', ve:'bg-emerald-100 text-emerald-800', no:'bg-rose-100 text-rose-800', bd:'bg-amber-100 text-amber-800' };
+const chipT = { toca:'toca', ve:'debe verse', no:'no debe llegar', bd:'en la BD' };
+
+function telSms(mensajes, vacio) {
+  const cuerpo = mensajes.length
+    ? mensajes.map(m => `<div class="flex ${m.api ? '' : ''}"><div class="burbuja ${m.api ? 'api' : ''}">${m.t}</div></div><p class="mt-1 text-[11px] text-slate-400">${m.h || '09:15'}</p>`).join('<div class="h-3"></div>')
+    : `<div class="mt-24 text-center text-[15px] text-slate-400">${vacio || 'Sin mensajes nuevos'}</div>`;
+  return `<div class="phone"><div class="barra"><span>9:15</span><span>●●●</span></div>
+    <div class="border-b border-slate-200 bg-white py-3 text-center"><p class="text-[13px] text-slate-500">Mensajes</p><p class="text-[17px] font-bold">QUAC</p></div>
+    <div class="p-4">${cuerpo}</div></div>`;
+}
+function telApp(titulo, texto, boton) {
+  return `<div class="phone"><div class="barra"><span>9:15</span><span>●●●</span></div>
+    <div class="flex h-[680px] flex-col items-center justify-center px-8 text-center">
+      <div class="mb-6 h-20 w-20 rounded-full bg-[#7633FF]/15"></div>
+      <p class="font-display text-[22px] font-bold text-[#140F26]">${titulo}</p>
+      <p class="mt-3 text-[15px] text-slate-500">${texto}</p>
+      ${boton ? `<div class="mt-8 w-full rounded-full bg-[#7633FF] py-3 text-[16px] font-bold text-white">${boton}</div>` : ''}
+    </div></div>`;
+}
+function telCorreo(asunto, lineas) {
+  return `<div class="phone"><div class="barra"><span>9:15</span><span>●●●</span></div>
+    <div class="border-b border-slate-200 bg-white p-4"><p class="text-[12px] text-slate-500">QUAC · ahora</p><p class="api mt-1 rounded p-1 text-[16px] font-bold text-[#140F26]">${asunto}</p></div>
+    <div class="space-y-3 p-4 text-[14px] text-[#140F26]">${lineas.map(l => `<p>${l}</p>`).join('')}</div></div>`;
+}
+function telVacio(t) { return telSms([], t); }
+function bloqueBD(t) {
+  return `<div class="slot"><div class="phone" style="background:#0f172a"><pre class="p-5 text-[13px] leading-snug text-emerald-200">${t}</pre></div></div>`;
+}
+function paso(tipo, html, pie) {
+  return `<div class="flex flex-col items-center gap-2"><span class="chip ${chipC[tipo]}">${chipT[tipo]}</span>
+    <div class="slot">${html}</div><p class="w-[224px] text-center text-[12px] text-slate-600">${pie}</p></div>`;
+}
+function flujo(pasos) { return `<div class="flex flex-wrap items-start gap-2 rounded-xl bg-white p-4 shadow-sm">${pasos.join('<span class="flecha">→</span>')}</div>`; }
+function caja(titulo, color, items) {
+  return `<div class="rounded-xl border-l-4 ${color} bg-white p-4 shadow-sm"><p class="font-bold text-slate-900">${titulo}</p><ul class="mt-1 list-disc space-y-1 pl-5 text-[13px]">${items.map(i => `<li>${i}</li>`).join('')}</ul></div>`;
+}
+function cabeza(n, titulo, para, preparar) {
+  return `<h2 class="font-display text-xl font-bold text-slate-900">${n} · ${titulo}</h2>
+    <p class="text-[14px]">${para}</p>
+    <div class="rounded-xl bg-amber-50 p-3 text-[13px]"><span class="font-bold">Preparar:</span> ${preparar}</div>`;
+}
+const reportar = id => `<p class="text-[12px] text-slate-500">Reportar en la tarjeta: «Caso ${id}: pasa» o «Caso ${id}: falla» con captura del celular y el <code>avisos_json</code> de la autorización.</p>`;
+
+const OMITIDO = `avisos_json
+[
+ {"canal":"sms",
+  "ok":false,
+  "omitido":true,
+  "motivo":"interruptor apagado"},
+ {"canal":"whatsapp", …
+  "omitido":true, …},
+ {"canal":"correo", …
+  "omitido":true, …}
+]
+
+log_activity
+Aviso dispositivo sms
+Aviso dispositivo whatsapp
+Aviso dispositivo correo
+«… omitido: interruptor apagado.»`;
+
+const CORREO_NUEVO = ['Hola, Martha', 'El 01/12/2026 a las 09:15 am entraste a tu cuenta QUAC desde:', '<b>iPhone (iOS 26.6)</b>', 'El código de verificación llegó al celular terminado en 4567.', 'Este aviso llega la primera vez que entras después de instalar o actualizar la app, aunque sea el mismo teléfono.', '<b>Si fuiste tú</b><br>No necesitas hacer nada.', '<b>¿No fuiste tú?</b><br>Comunícate con servicio al cliente…'];
+const CORREO_HOY = ['Hola, Martha', 'El 01/12/2026 a las 09:15 am se autorizó un teléfono nuevo en tu cuenta QUAC:', '<b>iPhone (iOS 26.6)</b>', 'El código de verificación llegó al celular terminado en 4567.', '<b>Si fuiste tú</b><br>Listo, no necesitas hacer nada. Ya puedes usar la app desde ese teléfono.', '<b>¿No reconoces este teléfono?</b><br>Comunícate con servicio al cliente…'];
+
+const casos = {
+  c1: () => cabeza(1, 'El aviso al mismo celular no sale', 'Es el problema original: el cliente autoriza su propio teléfono y no debe recibir un segundo SMS ni el correo.', 'interruptor sin fila (o <code>false</code>). Cédula con celular propio. Desinstalar la app.')
+    + flujo([
+      paso('toca', telApp('Autoriza este teléfono', 'Te enviamos un código al celular terminado en 4567.', 'Enviar código'), 'Instala la app, entra con la cédula y pide el código.'),
+      paso('ve', telSms([{ t: SMS_CODIGO }]), 'Llega solo el SMS con el código. Lo escribe en la app.'),
+      paso('ve', telApp('Dispositivo autorizado', 'Ya puedes usar la app desde este teléfono.', 'Continuar'), 'La app entra normal.'),
+      paso('no', telSms([{ t: SMS_CODIGO, h: '09:14' }]), 'Después del código no llega ningún otro SMS. Tampoco el correo.'),
+      `<div class="flex flex-col items-center gap-2"><span class="chip ${chipC.bd}">${chipT.bd}</span>${bloqueBD(OMITIDO)}<p class="w-[224px] text-center text-[12px] text-slate-600">3 entradas omitidas y 3 filas de actividad.</p></div>`,
+    ])
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['No llega SMS ni correo de aviso.', '<code>avisos_json</code> tiene sms, whatsapp y correo con <code>omitido: true</code> y <code>motivo: "interruptor apagado"</code>.', 'Hay 3 filas en <code>log_activity</code> con ese suceso.'])}${caja('Falla si', 'border-rose-500', ['Llega «se autorizó un teléfono nuevo» o «Entraste a tu cuenta…».', '<code>avisos_json</code> queda vacío o con <code>ok: true</code>.'])}</div>`
+    + caja('No es error', 'border-slate-400', ['Las entradas omitidas llevan <code>enviado_at</code>: es la hora en que se decidió omitir, no una hora de envío.', 'El Diagnóstico de get-web pinta esos canales «No enviado» en rosa. Lo arregla un fix aparte de get-web.'])
+    + reportar(1),
+
+  c2: () => cabeza(2, 'Encendido: texto nuevo, sin deploy', 'Encender el interruptor cambia el aviso en el siguiente intento, sin tocar el servidor.', 'fila en <code>true</code> (también vale <code> TRUE </code>). Misma cédula del caso 1, app desinstalada otra vez.')
+    + flujo([
+      paso('toca', telApp('Autoriza este teléfono', 'Te enviamos un código al celular terminado en 4567.', 'Enviar código'), 'Repite el caso 1.'),
+      paso('ve', telSms([{ t: SMS_CODIGO, h: '09:14' }, { t: SMS_NUEVO, api: true }]), 'Llega el SMS nuevo «Entraste a tu cuenta desde…».'),
+      paso('ve', telCorreo('Entraste a tu cuenta QUAC desde iPhone (iOS 26.6)', CORREO_NUEVO), 'Llega el correo con el asunto y la frase nueva.'),
+      paso('toca', telVacio('Vuelve la fila a <b>false</b>'), 'Pasa la fila a <code>false</code> y repite.'),
+      paso('no', telSms([{ t: SMS_CODIGO, h: '09:20' }]), 'El siguiente aviso ya no sale.'),
+    ])
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['El SMS dice exactamente el texto de arriba, con fecha <code>dd/mm</code> sin año.', 'El correo tiene el asunto «Entraste a tu cuenta QUAC desde {teléfono}» y la línea «Este aviso llega la primera vez…».', 'Al volver a <code>false</code>, el siguiente no sale.'])}${caja('Falla si', 'border-rose-500', ['Sale el texto de hoy «se autorizó un teléfono nuevo».', 'Hubo que reiniciar el api o limpiar caché para que cambiara.'])}</div>`
+    + caja('No es error', 'border-slate-400', ['El WhatsApp sigue omitido «sin plantilla» aunque esté en <code>true</code>: la plantilla 501 no existe en Infobip.'])
+    + reportar(2),
+
+  c3: () => cabeza(3, 'Regresión: cambio de celular', 'El aviso con enlace de emergencia al celular anterior sale siempre, con el texto de hoy.', 'interruptor apagado. Cédula con <code>users_cupo_celular_historial.valor_anterior</code> distinto del celular actual.')
+    + flujo([
+      paso('toca', telApp('Autoriza este teléfono', 'Te enviamos un código al celular terminado en 4567.', 'Enviar código'), 'Autoriza con el código que llega al celular actual.'),
+      paso('ve', telSms([{ t: SMS_ENLACE, api: true }]), 'En el celular <b>anterior</b> llega el SMS de hoy con el enlace «No fui yo».'),
+      paso('ve', telCorreo('Se autorizó un teléfono nuevo en tu cuenta QUAC', CORREO_HOY), 'Llega el correo de hoy.'),
+    ])
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['El SMS llega al celular anterior, con enlace, y el texto es el de hoy.', '<code>avisos_json</code> tiene el sms con <code>ok: true</code>, sin <code>omitido</code>.'])}${caja('Falla si', 'border-rose-500', ['No llega nada al celular anterior.', 'Llega el texto nuevo «Entraste a tu cuenta…».'])}</div>`
+    + reportar(3),
+
+  c4: () => cabeza(4, 'Regresión: selfie rechazada', 'El SMS de intento fallido no depende del interruptor.', 'interruptor apagado. Provocar una selfie de riesgo rechazada con la cédula de prueba.')
+    + flujo([
+      paso('toca', telApp('Tómate una selfie', 'Necesitamos verificar que eres tú.', 'Tomar selfie'), 'Haz que la selfie sea rechazada.'),
+      paso('ve', telSms([{ t: SMS_FALLIDO, api: true }]), 'Llega el SMS de intento fallido, con el texto de hoy.'),
+    ])
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['El SMS de intento fallido llega igual que en <code>master</code>.'])}${caja('Falla si', 'border-rose-500', ['No llega, o queda omitido por el interruptor.'])}</div>`
+    + reportar(4),
+
+  c5: () => cabeza(5, 'Soporte autoriza un equipo', 'La respuesta de <code>POST /api/v2/soporte/equipos/autorizar</code> dice si el aviso sale, y get-web lo muestra.', 'interruptor apagado. Cliente sin cambio de celular, con un teléfono pendiente de autorizar.')
+    + flujo([
+      paso('toca', `<div class="phone" style="background:#fff"><div class="p-6"><p class="text-[13px] font-bold text-slate-500">get-web › Diagnóstico de la app</p><p class="mt-4 text-[17px] font-bold">Autorizar equipo</p><p class="mt-2 text-[14px] text-slate-600">Escribe el motivo y confirma.</p><div class="mt-8 rounded bg-emerald-600 py-3 text-center font-bold text-white">Autorizar</div></div></div>`, 'Autoriza desde Diagnóstico de la app.'),
+      paso('ve', `<div class="phone" style="background:#fff"><div class="p-6"><div class="rounded-lg bg-amber-50 p-4 text-[15px] text-amber-900 api">Equipo autorizado. No pudimos avisarle al cliente: díselo tú.</div></div></div>`, 'Interruptor apagado: get-web dice que no hubo aviso.'),
+      bloqueBD(`// respuesta, apagado
+{"resultado":"autorizado",
+ "device_id":"…",
+ "aviso":{"sms":false,
+          "correo":false}}
+
+// encendido, correo válido
+{"resultado":"autorizado",
+ "device_id":"…",
+ "aviso":{"sms":true,
+          "correo":true}}`),
+    ])
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['Apagado: <code>data.aviso = {sms:false, correo:false}</code> y el mensaje «Equipo autorizado. No pudimos avisarle al cliente: díselo tú.».', 'Encendido: <code>{sms:true, correo:true}</code> si el correo es válido, y llega el SMS nuevo del caso 2.'])}${caja('Falla si', 'border-rose-500', ['Apagado y la respuesta dice <code>sms:true</code>.', 'Apagado y al cliente le llega el aviso.'])}</div>`
+    + reportar(5),
+
+  c6: () => cabeza(6, 'Crontab', 'La tarea de AQ-031-2 respeta el mismo interruptor. Hoy no hay filas reales con que probarla.', 'rama <code>feature/AQ-042</code> de api-crontab-v2 con <code>composer install</code>.')
+    + `<pre class="rounded-xl bg-slate-900 p-4 text-[13px] text-emerald-200">vendor/bin/phpunit --no-progress --filter=AvisoTelefonoAutorizado
+# esperado: 22 verdes / 118 aserciones</pre>`
+    + `<div class="grid gap-4 md:grid-cols-2">${caja('Pasa si', 'border-emerald-500', ['22 tests en verde.'])}${caja('No es error', 'border-slate-400', ['La tarea en PROD no mueve nada: <code>aviso_vence_at</code> no se llena mientras AQ-031-2 siga fuera del api.', 'En el crontab lo omitido queda en una sola entrada con <code>canal: null</code> y sin <code>log_activity</code>. Es por diseño.'])}</div>`
+    + `<p class="text-[12px] text-slate-500">Reportar en la tarjeta: «Caso 6: 22 verdes» o la salida de phpunit.</p>`,
+
+  reg: () => `<h2 class="font-display text-xl font-bold text-slate-900">Regresión con la versión publicada</h2>
+    <p class="text-[14px]">La app 4.1.x publicada no cambia. Recorre el login normal con un teléfono ya autorizado.</p>`
+    + flujo([
+      paso('toca', telApp('Hola, Martha', 'Ingresa tu contraseña.', 'Entrar'), 'Entra con un teléfono ya autorizado.'),
+      paso('ve', telApp('Inicio', 'Tu cupo disponible…', null), 'Entra sin pedir código.'),
+      paso('no', telVacio(), 'No llega ningún aviso: no hubo autorización nueva.'),
+    ])
+    + caja('Fuera de esta tarjeta', 'border-slate-400', ['El aviso de compra aprobada desde un teléfono va en otro REQ.', 'El código por llamada cuando Infobip bloquea el número es AQ-037.']),
+};
+
+const nombres = [['antes', 'Antes de empezar'], ['c1', '1 · Mismo celular'], ['c2', '2 · Encendido'], ['c3', '3 · Cambio de celular'], ['c4', '4 · Selfie'], ['c5', '5 · Soporte'], ['c6', '6 · Crontab'], ['reg', 'Regresión']];
+const nav = document.getElementById('tabs');
+nombres.forEach(([id, t]) => {
+  const b = document.createElement('button');
+  b.className = 'tab rounded-full px-3 py-1'; b.textContent = t; b.dataset.id = id;
+  b.onclick = () => ver(id); nav.appendChild(b);
+});
+Object.entries(casos).forEach(([id, f]) => { document.getElementById(id).innerHTML = f(); });
+function ver(id) {
+  document.querySelectorAll('.caso').forEach(s => s.classList.toggle('hidden', s.id !== id));
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  history.replaceState(null, '', '#' + id);
+}
+ver(location.hash.slice(1) || 'antes');
+</script>
+</body>
+</html>
