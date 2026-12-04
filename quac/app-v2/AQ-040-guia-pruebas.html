@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQ-040 · Guía visual de pruebas · Diagnóstico de la app: tablero «Hoy en la app»</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+.nums{font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip-gris{background:#f5f5f5;color:#525252}.chip-verde{background:#ecfdf5;color:#047857}.chip-negro{background:#171717;color:#fff}.chip-rosa{background:#fdf2f8;color:#be185d}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d4;background:#fff;font-size:14px;font-weight:500;color:#171717;white-space:nowrap}
+.btn.lleno{background:#171717;color:#fff;border-color:#171717}
+.btn.apagado{opacity:.5}
+.toque{box-shadow:0 0 0 4px rgba(252,211,77,.9);border-radius:8px}
+.mira{box-shadow:0 0 0 3px rgba(23,23,23,.55);border-radius:8px}
+.sel{box-shadow:0 0 0 2px #171717}
+.paso-chip{border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-block}
+.c-toca{background:#fef3c7;color:#92400e}.c-ver{background:#e5e5e5;color:#171717}.c-error{background:#fce7f3;color:#9d174d}
+.tab{border:1px solid #d4d4d4;background:#fff;color:#404040;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500}
+.tab.on{background:#171717;border-color:#171717;color:#fff}
+.caja{border:1px solid #e5e5e5;border-radius:12px;background:#fff;padding:14px 16px}
+.pasa{border-left:4px solid #059669}.falla{border-left:4px solid #be185d}.ojo{border-left:4px solid #737373}
+.api{background:#171717;color:#e5e5e5;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+.marco{border:1px solid #d4d4d4;border-radius:10px;overflow:hidden;background:#f9fafb}
+.marco-barra{display:flex;align-items:center;gap:6px;background:#e5e5e5;padding:6px 10px;font-size:11px;color:#525252}
+.marco-barra i{width:8px;height:8px;border-radius:9999px;background:#a3a3a3;display:inline-block}
+.marco-url{margin-left:8px;flex:1;background:#fff;border-radius:6px;padding:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ol.prep li{margin:4px 0}
+code{font-size:.9em;background:#f5f5f5;border-radius:4px;padding:0 4px}
+.api code{background:transparent;padding:0}
+</style>
+</head>
+<body class="bg-neutral-100 text-neutral-900 antialiased">
+<main class="px-5 py-6 md:px-8">
+
+<header>
+  <p class="text-[13px] text-neutral-500">AQ-040 · solo get-web, con dos índices en <code>quacapi</code> antes del deploy · sale de <code>master</code> · resultados en la tarjeta de AQ-040 en Jira</p>
+  <h1 class="text-[24px] font-bold tracking-tight">Guía visual de pruebas: Diagnóstico de la app, tablero «Hoy en la app»</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">get-web: <code>feature/AQ-040</code> (código en <code>fa70c</code>, sale de <code>master</code> <code>d9989a</code>) · api y app: sin cambios · Datos de ejemplo: todos inventados.</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="toque px-1">Amarillo</span> = lo que se toca. <span class="mira px-1">Contorno negro</span> = lo que hay que mirar.</p>
+</header>
+
+<section class="caja mt-5">
+  <p class="font-semibold">Antes de empezar</p>
+  <ol class="prep mt-2 list-decimal pl-5 text-[14px]">
+    <li><b>Rama y pruebas automáticas:</b>
+<pre class="api mt-2"># get-web (sin .env en la carpeta al correr phpunit)
+git fetch origin && git checkout feature/AQ-040
+composer install && npm ci && php artisan wayfinder:generate && npm run build
+php -d memory_limit=-1 vendor/bin/phpunit --no-progress --filter='DiagnosticoApp|EstadoIntento|BloqueoInfobip'   # 408 OK
+npm run test:front:aq033-diagnostico-app                                                                    # termina en «tablero: OK»</pre></li>
+    <li><b>SQL antes de probar:</b> los dos índices de <code>docs/deploy/AQ-040-migracion.sql</code> en la base que lee el ambiente (<code>quacapi_dev</code> en pruebas). Sin ellos el tablero funciona, pero cada carga tarda de 3 a 5 s.</li>
+    <li><b>Usuario:</b> uno con <code>consultar_diagnostico_app</code>. No hay permisos nuevos.</li>
+    <li><b>Dónde ver el resultado:</b> la pantalla <code>/quac/diagnostico-app</code> (menú QUAC › App › Diagnóstico de la app) y la pestaña Red del navegador, filtrando por <code>tablero</code>.</li>
+    <li><b>Cifras de control:</b> las queries 2 y 3 de <code>qa.md</code> §5, corridas en el mismo minuto en que se mira la pantalla.</li>
+    <li><b>Orden sugerido:</b> 1 → 2 → 3 seguidos; 4 con la lista en la página 3; 5 y 6 al final; 7 en la pestaña Red o con curl.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+<footer class="mt-8 text-[12px] text-neutral-500">Sale de <code>qa.md</code> §6 de AQ-040 y de los textos de la rama <code>feature/AQ-040</code> de get-web (<code>resources/js/pages/quac/diagnosticoApp/tablero.vista.ts</code>, <code>actualizacion.vista.ts</code>, <code>TableroDiagnosticoService.php</code>). Mockup aprobado: <code>AQ-040-tablero-inicio.html</code>. Si algo de aquí no cuadra con <code>qa.md</code>, manda <code>qa.md</code>.</footer>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
+const chip = (t, x, i) => `<span class="chip chip-${t}">${i ? ic(i, 'h-3 w-3') : ''}${x}</span>`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const marco = (html, url = '/quac/diagnostico-app') => `<div class="marco"><div class="marco-barra"><i></i><i></i><i></i><span class="marco-url">get · ${url}</span></div><div class="space-y-3 p-3">${html}</div></div>`;
+
+/* ---------- Piezas de la pantalla (textos de la rama) ---------- */
+const buscar = (dato, toque) => `<div class="rounded-lg border bg-white p-4">
+  <div class="text-lg font-semibold">Diagnóstico de la app</div>
+  <p class="text-sm text-neutral-500">Busca al cliente para ver sus equipos y en qué paso se quedó.</p>
+  <div class="mt-3 flex items-end gap-2"><div class="mt-1 flex h-10 flex-1 items-center gap-2 rounded-md border border-neutral-300 bg-white px-3 text-sm ${toque === 'campo' ? 'toque' : ''}">${ic('search', 'h-4 w-4 text-neutral-400')}<span class="${dato ? '' : 'text-neutral-400'}">${dato || 'Número de documento, celular o correo'}</span>${dato ? `<span class="ml-auto ${toque === 'limpiar' ? 'toque' : ''} p-0.5">${ic('x', 'h-3.5 w-3.5 text-neutral-500')}</span>` : ''}</div>
+  <span class="btn lleno ${dato ? '' : 'apagado'} ${toque === 'boton' ? 'toque' : ''}">Buscar</span></div></div>`;
+
+const pestanas = (lista, activa, toque) => `<div class="flex items-end gap-1 border-b border-neutral-200 text-[13px]">${lista.map((t, i) => `<span class="rounded-t-lg border border-b-0 px-3 py-2 ${i === activa ? 'border-neutral-200 bg-white font-medium text-neutral-950' : 'border-transparent text-neutral-500'} ${toque === i ? 'toque' : ''}">${ic(i === 0 ? 'search' : 'user', 'mr-1 inline h-3.5 w-3.5')}${t}${i > 0 ? ic('x', 'ml-2 inline h-3 w-3') : ''}</span>`).join('')}</div>`;
+
+/* barra: modo 'normal' | 'pausa' | 'cargando' */
+const barra = (modo, hora, toque, mira) => {
+  if (modo === 'cargando') return `<div class="flex items-center justify-end gap-4 ${mira ? 'mira p-1' : ''}"><span class="nums text-sm text-neutral-500">Actualizado a las ${hora}</span><span class="btn apagado">${ic('loader-circle')}Actualizando…</span></div>`;
+  const aviso = modo === 'pausa' ? `${ic('pause', 'h-3.5 w-3.5')}Pausamos la actualización automática después de 15 min. Toca «Actualizar» para seguir.` : `${ic('timer', 'h-3.5 w-3.5')}Se actualiza solo cada 30 s`;
+  return `<div class="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 ${mira ? 'mira p-1' : ''}"><span class="inline-flex items-center gap-1.5 text-xs text-neutral-500">${aviso}</span><span class="nums text-sm text-neutral-500">Actualizado a las ${hora}</span><span class="btn ${toque ? 'toque' : ''}">${ic('refresh-cw')}Actualizar</span></div>`;
+};
+
+const EST = {
+  en_curso: ['negro', 'En curso', 'loader-circle'], se_quedo: ['rosa', 'Se quedó', 'circle-alert'], terminado: ['verde', 'Terminados', 'check'],
+  sin_cupo: ['gris', 'Sin cupo', 'circle-minus'], bloqueado_infobip: ['rosa', 'Bloqueado por Infobip', 'ban'],
+};
+const TONO = { negro: 'text-neutral-900', rosa: 'text-pink-700', verde: 'text-emerald-700', gris: 'text-neutral-600' };
+const miles = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const DIA = { autorizar: { en_curso: 12, se_quedo: 64, terminado: 790 }, registro: { en_curso: 3, se_quedo: 0, sin_cupo: 44, terminado: 160 }, infobip: 4 };
+const tarjeta = (proc, k, n, o) => { const e = EST[k]; const id = proc + ':' + k;
+  return `<div class="rounded-lg border border-neutral-200 bg-white px-4 py-3 ${o.sel === id ? 'sel' : ''} ${o.toque === id ? 'toque' : ''} ${o.mira === id ? 'mira' : ''}"><div class="flex items-center gap-1.5 text-xs font-medium ${TONO[e[0]]}">${ic(e[2], 'h-3.5 w-3.5')}${e[1]}</div><div class="nums mt-1 text-2xl font-semibold ${n === 0 ? 'text-neutral-400' : 'text-neutral-900'}">${miles(n)}</div></div>`; };
+const grupo = (proc, titulo, claves, o) => { const tot = claves.reduce((a, k) => a + DIA[proc][k], 0);
+  return `<section class="rounded-xl border border-neutral-200 bg-white p-4"><div class="mb-3"><div class="font-semibold">${titulo}</div><p class="text-sm text-neutral-500"><span class="nums">${miles(tot)}</span> clientes</p></div><div class="flex flex-wrap gap-3">${claves.map(k => tarjeta(proc, k, DIA[proc][k], o)).join('')}</div></section>`; };
+const tablero = (o = {}) => `<div><div class="mb-3 flex flex-wrap items-end justify-between gap-3"><div><div class="text-lg font-semibold tracking-tight">Hoy en la app</div><p class="text-sm text-neutral-500">Desde las 00:00. Cada cliente cuenta una vez por proceso, con su último intento.</p></div>${barra(o.barra || 'normal', o.hora || '4:53:20', o.toqueBarra, o.miraBarra)}</div>
+  <div class="grid gap-3 ${o.mira === 'todo' ? 'mira p-1' : ''}">${grupo('autorizar', 'Autorizar teléfono', ['en_curso', 'se_quedo', 'terminado'], o)}${grupo('registro', 'Crear cuenta', ['en_curso', 'se_quedo', 'sin_cupo', 'terminado'], o)}
+  <section class="rounded-xl border border-neutral-200 bg-white p-4"><div class="mb-3"><div class="font-semibold">Infobip</div><p class="text-sm text-neutral-500">Celulares con envío hoy</p></div><div class="flex">${tarjeta('infobip', 'bloqueado_infobip', DIA.infobip, o)}</div></section></div></div>`;
+
+/* filas: [hora, nombre|null, cc, celular, proceso, equipo, estado, detalle] */
+const F = [
+  ['4:52 p. m.', 'Martha Prueba', '1900000011', '300 000 0011', 'Autorizar teléfono', 'Samsung Galaxy A15', 'en_curso', 'va en el código del celular'],
+  ['4:50 p. m.', null, '1900000012', '300 000 0012', 'Crear cuenta', 'Xiaomi Redmi 13C', 'sin_cupo', 'sin cupo aprobado'],
+  ['4:47 p. m.', 'Daniel Ejemplo', '1900000013', '300 000 0013', 'Autorizar teléfono', 'moto g24', 'terminado', ''],
+  ['4:41 p. m.', 'Sara Demo', '1900000014', '300 000 0014', 'Autorizar teléfono', 'iPhone 13', 'bloqueado_infobip', 'SMS bloqueado'],
+  ['4:33 p. m.', 'Luis Prueba', '1900000015', '300 000 0015', 'Autorizar teléfono', 'Tecno Spark 20', 'se_quedo', 'se quedó en el código del correo'],
+];
+const QUEDO = [
+  ['4:33 p. m.', 'Luis Prueba', '1900000015', '300 000 0015', 'Autorizar teléfono', 'Tecno Spark 20', 'se_quedo', 'se quedó en el código del correo'],
+  ['4:12 p. m.', 'Ana Ejemplo', '1900000016', '300 000 0016', 'Autorizar teléfono', 'OPPO A38', 'se_quedo', 'se quedó en la foto de la cara'],
+  ['3:58 p. m.', 'Pedro Demo', '1900000017', '300 000 0017', 'Autorizar teléfono', 'Honor X6b', 'se_quedo', 'se quedó esperando la autorización del equipo'],
+];
+const lista = (filas, o = {}) => { const total = o.total ?? 271;
+  const cab = `<div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3"><div><div class="font-semibold">Últimas dos horas</div><p class="text-sm text-neutral-500 ${o.miraTotal ? 'mira px-1' : ''}"><span class="nums font-medium text-neutral-900">${miles(total)}</span> intentos desde las 2:53 p. m., del más reciente al más viejo. Toca una fila para abrir al cliente.</p></div>
+    ${o.filtro ? `<span class="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white py-1 pl-3 pr-1.5 text-sm ${o.miraFiltro ? 'mira' : ''}">Solo: <b class="font-medium">${o.filtro}</b><span class="rounded-full p-0.5 text-neutral-500 ${o.toqueX ? 'toque' : ''}">${ic('x', 'h-3.5 w-3.5')}</span></span>` : ''}</div>`;
+  const tr = filas.map((f, i) => { const e = EST[f[6]]; return `<tr class="border-b border-neutral-100 last:border-0 ${o.toqueFila === i ? 'toque' : ''}"><td class="nums whitespace-nowrap px-4 py-2.5 text-neutral-700">${f[0]}</td>
+    <td class="px-3 py-2.5"><div class="font-medium">${f[1] ?? '<span class="font-normal text-neutral-400">Sin cuenta todavía</span>'}</div><div class="nums text-xs text-neutral-500">CC ${f[2]}</div></td><td class="nums whitespace-nowrap px-3 py-2.5 text-neutral-700">${f[3]}</td>
+    <td class="whitespace-nowrap px-3 py-2.5 text-neutral-700">${f[4]}</td><td class="whitespace-nowrap px-3 py-2.5 text-neutral-700">${f[5]}</td>
+    <td class="px-3 py-2.5 ${o.miraEstado ? 'mira' : ''}">${chip(e[0], f[6] === 'terminado' ? 'Terminado' : e[1], e[2])}${f[7] ? `<div class="mt-0.5 text-xs text-neutral-500">${f[7]}</div>` : ''}</td><td class="px-4 text-right text-neutral-400">${ic('chevron-right')}</td></tr>`; }).join('');
+  const pag = o.pagina || 1; const ult = Math.max(1, Math.ceil(total / 25)); const desde = (pag - 1) * 25 + 1;
+  const b = (lab, on, t) => `<span class="inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-sm ${on ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-300 bg-white'} ${t ? 'toque' : ''}">${lab}</span>`;
+  const pager = ult > 1 ? `<div class="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 ${o.miraPager ? 'mira' : ''}"><p class="nums text-sm text-gray-500">Mostrando ${desde} - ${Math.min(desde + 24, total)} de ${total}</p><div class="flex gap-1">${b(ic('chevron-left', 'h-3.5 w-3.5'))}${[1, 2, 3, 4, 5].map(n => b(n, n === pag, o.toquePag === n)).join('')}<span class="px-1 text-sm text-neutral-400">…</span>${b(ult)}${b(ic('chevron-right', 'h-3.5 w-3.5'))}</div></div>` : '';
+  return `<section class="overflow-hidden rounded-xl border border-neutral-200 bg-white">${cab}<div class="overflow-x-auto border-t"><table class="w-full text-sm"><thead><tr class="border-b text-left text-xs text-neutral-500"><th class="px-4 py-2 font-medium">Hora</th><th class="px-3 py-2 font-medium">Cliente</th><th class="px-3 py-2 font-medium">Celular</th><th class="px-3 py-2 font-medium">Proceso</th><th class="px-3 py-2 font-medium">Equipo</th><th class="px-3 py-2 font-medium">Estado</th><th></th></tr></thead><tbody>${tr}</tbody></table></div>${pager}</section>`; };
+
+const ficha = (mira) => `<div class="rounded-lg border bg-white p-4 ${mira ? 'mira' : ''}"><div class="flex flex-wrap items-center justify-between gap-3"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">LP</span><div><div class="font-semibold">Luis Prueba</div><div class="text-sm text-neutral-500">CC <span class="nums">1900000015</span> · Cuenta activa</div></div></div>
+  <div class="flex items-center gap-3 text-xs text-neutral-500">${ic('timer', 'h-3.5 w-3.5')}Se actualiza solo cada 10 s <span class="nums text-sm">Actualizado a las 4:54:02</span><span class="btn !h-8">${ic('refresh-cw')}Actualizar</span></div></div>
+  <div class="mt-3 text-sm"><div class="font-semibold">Equipos</div><div class="mt-1 flex items-center justify-between border-t pt-2"><div><div class="font-medium">Tecno Spark 20</div><div class="text-xs text-neutral-500">Android 14, app 4.1.0</div></div>${chip('negro', 'Autorizándose')}<span class="text-neutral-700">Esperando el código del correo</span></div></div></div>`;
+
+const red = (filas, nota) => `<div class="rounded-lg border bg-white text-[12px]"><div class="border-b bg-neutral-50 px-3 py-1.5 font-medium text-neutral-600">Pestaña Red · filtro <code>tablero</code></div>
+  ${filas.length ? filas.map(f => `<div class="nums flex justify-between gap-3 border-b px-3 py-1.5 font-mono last:border-0"><span>${f[0]}</span><span class="${f[2] ? 'text-pink-700' : 'text-emerald-700'}">${f[2] || 200}</span><span class="text-neutral-500">${f[1]}</span></div>`).join('') : ''}
+  ${nota ? `<div class="px-3 py-2 text-neutral-500">${nota}</div>` : ''}</div>`;
+
+const paso = (tipo, frase, html) => ({ tipo, frase, html });
+
+/* ---------- Casos (qa.md §6) ---------- */
+const CASOS = [
+{ id: '1', nombre: '1 · Ver el día sin buscar', para: 'Al entrar, soporte ve cuántos clientes van hoy por proceso y todos los intentos de las últimas dos horas, sin escribir una cédula.',
+  prep: ['Índices de OPS-AQ-040-1 aplicados en la base del ambiente.', 'Las queries 2 y 3 de <code>qa.md</code> §5 listas para correr en el mismo minuto.'],
+  pasos: [
+    paso('toca', 'Entra por QUAC › App › Diagnóstico de la app.', marco(buscar('', null) + pestanas(['Buscar cliente'], 0))),
+    paso('ver', 'Debajo del buscador sale «Hoy en la app» con tres grupos. El total de cada grupo es la suma de sus tarjetas; un cero va en gris.', marco(tablero({ mira: 'todo' }))),
+    paso('ver', 'Debajo, «Últimas dos horas»: el número en negrita es el total de la query 3. Cada fila trae hora, cliente, celular, proceso, equipo y estado con su detalle.', marco(lista(F, { miraTotal: true, miraEstado: true }))),
+    paso('ver', 'Con más de 25 intentos, el paginador dice «Mostrando 1 - 25 de …».', marco(lista(F.slice(0, 2), { miraPager: true }))),
+  ],
+  pasa: 'Terminados, Se quedó y Sin cupo iguales a la query 2; «En curso» + los «Bloqueado por Infobip» de la lista = la columna <code>en_curso_mas_bloqueados</code>; el total de la lista igual a la query 3.',
+  falla: 'Una cifra no cuadra con la query corrida en el mismo minuto, la lista no llega a 25 por página o el tablero no sale sin buscar.',
+  noError: ['«Se quedó» de Crear cuenta en 0 es normal: casi todos terminan creada o sin cupo.', 'Los bloqueados por Infobip no suman en las tarjetas de su proceso: por eso «clientes» de Autorizar puede ser menor que la query.', 'Una fila de Crear cuenta sin cuenta dice «Sin cuenta todavía».'],
+  api: `-- GET /quac/diagnostico-app/tablero?pagina=1 (recortada, datos inventados)
+{ "indicador": {
+    "autorizar": { "en_curso": 12, "se_quedo": 64, "terminado": 790 },
+    "registro":  { "en_curso": 3, "se_quedo": 0, "sin_cupo": 44, "terminado": 160 },
+    "infobip":   { "bloqueados": 4 } },
+  "lista": { "filas": [ { "hora": "4:52 p. m.", "documento": "1900000011",
+      "nombre": "Martha Prueba", "nombre_corto": "Martha Prueba",
+      "celular": "3000000011", "proceso": "autorizar",
+      "equipo": "Samsung Galaxy A15", "estado": "en_curso",
+      "paso": "Código del celular", "canales_bloqueados": [] } ],
+    "total": 271, "pagina": 1, "por_pagina": 25, "desde": 1 },
+  "corte": "2026-12-04 14:53:20", "ahora": "2026-12-04 16:53:20" }` },
+
+{ id: '2', nombre: '2 · Filtrar quién se quedó', para: 'Tocar una tarjeta deja en la lista solo ese estado; la «x» la devuelve completa.',
+  prep: ['El tablero abierto, en cualquier página de la lista.'],
+  pasos: [
+    paso('toca', 'Toca la tarjeta «Se quedó» de Autorizar teléfono.', marco(tablero({ toque: 'autorizar:se_quedo' }))),
+    paso('ver', 'La tarjeta queda marcada con borde negro.', marco(tablero({ sel: 'autorizar:se_quedo', mira: 'autorizar:se_quedo' }))),
+    paso('ver', 'La lista dice «Solo: Autorizar teléfono · Se quedó», vuelve a la página 1 y cada fila dice «se quedó en …».', marco(lista(QUEDO, { total: 64, filtro: 'Autorizar teléfono · Se quedó', miraFiltro: true, miraEstado: true }))),
+    paso('toca', 'Toca la «x» del filtro (o la misma tarjeta otra vez).', marco(lista(QUEDO.slice(0, 1), { total: 64, filtro: 'Autorizar teléfono · Se quedó', toqueX: true }))),
+    paso('ver', 'Vuelven todas las filas, en la página 1, y ninguna tarjeta queda marcada.', marco(lista(F.slice(0, 3), { miraTotal: true }))),
+  ],
+  pasa: 'Con el filtro, todas las filas son de ese proceso y estado; el total del filtro sale del servidor (no solo de la página que se ve).',
+  falla: 'El filtro solo filtra las 25 filas de la página, no vuelve a la página 1, o la «x» no quita la marca de la tarjeta.',
+  noError: ['La tarjeta cuenta el día y la lista solo las últimas dos horas: el total filtrado puede ser menor que el número de la tarjeta.', 'Tarjeta Infobip: cuenta celulares bloqueados con envío hoy (p. ej. 4); su filtro muestra solo los intentos en curso de las 2 h con el celular bloqueado (p. ej. 1). Así está hoy; es una decisión abierta del arquitecto.', 'Con un filtro sin filas: «Nadie en este estado en las últimas dos horas».'],
+  api: `-- GET /quac/diagnostico-app/tablero?pagina=1&filtro=autorizar:se_quedo
+"lista": { "filas": [ { "estado": "se_quedo", "paso": "Código del correo", ... } ],
+           "total": 64, "pagina": 1, "por_pagina": 25, "desde": 1 }` },
+
+{ id: '3', nombre: '3 · Abrir al cliente', para: 'Tocar una fila abre la ficha de esa cédula, igual que desde «Buscar».',
+  prep: ['El tablero abierto con al menos una fila.'],
+  pasos: [
+    paso('toca', 'Toca la fila de Luis Prueba.', marco(lista(F.slice(3), { toqueFila: 1 }))),
+    paso('ver', 'Se abre una pestaña «Luis Prueba» con su ficha.', marco(pestanas(['Buscar cliente', 'Luis Prueba'], 1) + ficha(true))),
+    paso('toca', 'Vuelve a «Buscar cliente» y toca la misma fila.', marco(pestanas(['Buscar cliente', 'Luis Prueba'], 0, 0) + lista(F.slice(4), { toqueFila: 0 }))),
+    paso('ver', 'No abre una segunda pestaña: enfoca la que ya estaba.', marco(pestanas(['Buscar cliente', 'Luis Prueba'], 1, 1))),
+  ],
+  pasa: 'Una fila abre o enfoca la pestaña de su cédula, con el primer nombre y el primer apellido.',
+  falla: 'Se abren dos pestañas de la misma cédula, la ficha es de otro cliente o la fila no responde.' },
+
+{ id: '4', nombre: '4 · Refresco sin mover al usuario', para: 'Cada 30 s se actualizan las cifras y la lista, sin cambiar la página ni el filtro.',
+  prep: ['La lista en la página 3, sin tocar nada.', 'Pestaña Red con filtro <code>tablero</code>.'],
+  pasos: [
+    paso('toca', 'Ve a la página 3.', marco(lista(F.slice(0, 2), { pagina: 2, toquePag: 3 }))),
+    paso('ver', 'Espera 30 s: «Actualizado a las …» cambia de hora, sin esqueletos ni botón girando.', marco(barra('normal', '4:54:20', false, true))),
+    paso('ver', 'En Red, cada 30 s una consulta con la misma página.', red([['tablero?pagina=3', '4:53:50'], ['tablero?pagina=3', '4:54:20'], ['tablero?pagina=3', '4:54:50']])),
+    paso('ver', 'La lista sigue en la página 3.', marco(lista(F.slice(2, 4), { pagina: 3, miraPager: true }))),
+  ],
+  pasa: 'La página y el filtro se mantienen en cada refresco y no se amontonan consultas.',
+  falla: 'El refresco devuelve a la página 1, pierde el filtro o lanza una consulta nueva antes de que responda la anterior.',
+  noError: ['Volver a la pestaña «Buscar cliente» reinicia los 15 min de pausa (igual que la ficha).', 'A 390 px la tabla se desplaza de lado dentro de su recuadro, como las otras tablas del módulo.'] },
+
+{ id: '5', nombre: '5 · Pausa a los 15 min', para: 'El tablero deja de pedir sola a los 15 min y «Actualizar» lo reanuda.',
+  prep: ['El tablero abierto 15 min sin cambiar de pestaña.'],
+  pasos: [
+    paso('ver', 'A los 15 min sale el aviso de pausa y la hora deja de cambiar.', marco(barra('pausa', '5:08:20', false, true))),
+    paso('ver', 'En Red no salen más consultas.', red([], 'Después de la pausa: ninguna consulta en 60 s.')),
+    paso('toca', 'Toca «Actualizar».', marco(barra('pausa', '5:08:20', true))),
+    paso('ver', '«Actualizando…» con el botón apagado; luego vuelve «Se actualiza solo cada 30 s».', marco(barra('cargando', '5:08:20', false, true))),
+  ],
+  pasa: 'A los 15 min para; «Actualizar» lo reanuda por otros 15.',
+  falla: 'Sigue pidiendo después de 15 min, o «Actualizar» se puede tocar dos veces seguidas.',
+  noError: ['La pausa puede pintarse hasta 30 s después de cumplirse los 15 min: se nota en la siguiente vuelta.'] },
+
+{ id: '6', nombre: '6 · Buscar y volver', para: 'Los resultados de una búsqueda reemplazan el tablero; al borrar el texto, el tablero vuelve.',
+  prep: ['El tablero abierto.'],
+  pasos: [
+    paso('toca', 'Escribe una cédula de prueba y toca «Buscar».', marco(buscar('1900000015', 'boton'))),
+    paso('ver', 'Un solo cliente abre su pestaña directo, como antes. Vuelve a «Buscar cliente»: en lugar del tablero están los resultados de la búsqueda.', marco(pestanas(['Buscar cliente', 'Luis Prueba'], 0) + `<div class="mira rounded-lg border bg-white px-4 py-3 text-sm"><div class="flex items-center justify-between"><div><div class="font-medium">Luis Prueba</div><div class="nums text-xs text-neutral-500">CC 1900000015 · 1 equipo</div></div><span class="text-neutral-500">Ya está abierto ${ic('chevron-right', 'inline h-4 w-4')}</span></div></div>`)),
+    paso('toca', 'Borra el texto del buscador.', marco(buscar('1900000015', 'limpiar'))),
+    paso('ver', 'El tablero vuelve, con cifras recién pedidas.', marco(buscar('', null) + tablero({ mira: 'todo' }))),
+  ],
+  pasa: 'Buscar y abrir un cliente funciona igual que antes; el tablero vuelve al borrar el texto.',
+  falla: 'El tablero queda debajo de los resultados, o no vuelve al borrar el texto.' },
+
+{ id: '7', nombre: '7 · Filtro inválido (422)', para: 'El servidor solo acepta los 8 filtros de las tarjetas.',
+  prep: ['Sesión iniciada en get con <code>consultar_diagnostico_app</code>.', 'La URL en la barra del navegador, o curl con la cookie de la sesión.'],
+  pasos: [
+    paso('error', 'Pide <code>/quac/diagnostico-app/tablero?filtro=autorizar:sin_cupo</code>: 422.', red([['tablero?filtro=autorizar:sin_cupo', '4:55:01', 422]])),
+    paso('error', '<code>?pagina=0</code> también da 422.', red([['tablero?pagina=0', '4:55:08', 422]])),
+    paso('ver', 'Si la base de la app no responde, el tablero muestra el aviso y deja buscar.', marco(`<div class="mira rounded-xl border border-pink-200 bg-pink-50 px-4 py-3 text-sm"><div class="flex items-start gap-2 text-pink-800">${ic('circle-x', 'mt-0.5 h-4 w-4 shrink-0')}<div><div class="font-medium">No pudimos traer el tablero de hoy</div><div>La base de la app no respondió. Puedes seguir buscando clientes arriba.</div></div></div><span class="btn mt-2">${ic('refresh-cw')}Reintentar</span></div>`)),
+  ],
+  pasa: 'Un filtro fuera de la lista o una página menor que 1 dan 422; una falla de la base da 503 y la pantalla lo dice.',
+  falla: 'Un filtro inválido devuelve 200 con la lista entera, o un 500.',
+  api: `-- filtros válidos (TableroDiagnosticoAppRequest::FILTROS)
+autorizar:en_curso  autorizar:se_quedo  autorizar:terminado
+registro:en_curso   registro:se_quedo   registro:sin_cupo   registro:terminado
+infobip:bloqueado_infobip
+
+-- 422
+{ "message": "...", "errors": { "filtro": ["..."] } }
+-- 503 (quacapi no responde)
+{ "error": "quacapi" }` },
+
+{ id: 'R', nombre: 'Regresión: la ficha', para: 'La ficha de AQ-038 sigue igual: cada 10 s mientras hay algo en curso.',
+  prep: ['Un cliente de prueba con un proceso en curso.'],
+  pasos: [
+    paso('ver', 'La ficha dice «Se actualiza solo cada 10 s», no 30.', marco(pestanas(['Buscar cliente', 'Luis Prueba'], 1) + ficha(true))),
+    paso('ver', 'En Red, la ficha pide <code>/cliente</code> cada 10 s y el tablero deja de pedir mientras la ficha está a la vista.', `<div class="rounded-lg border bg-white text-[12px]"><div class="border-b bg-neutral-50 px-3 py-1.5 font-medium text-neutral-600">Pestaña Red · sin filtro</div>${[['cliente?documento=1900000015', '4:56:00'], ['cliente?documento=1900000015', '4:56:10'], ['cliente?documento=1900000015', '4:56:20']].map(f => `<div class="nums flex justify-between gap-3 border-b px-3 py-1.5 font-mono last:border-0"><span>${f[0]}</span><span class="text-emerald-700">200</span><span class="text-neutral-500">${f[1]}</span></div>`).join('')}</div>`),
+  ],
+  pasa: 'La ficha recarga cada 10 s y el tablero solo pide cuando «Buscar cliente» está a la vista.',
+  falla: 'La ficha pasa a 30 s, o el tablero sigue pidiendo con otra pestaña a la vista.' },
+];
+
+/* ---------- Pintar ---------- */
+const CHIP = { toca: ['c-toca', 'Toca'], ver: ['c-ver', 'Debe verse'], error: ['c-error', 'Error esperado'] };
+let actual = '1';
+function pintar() {
+  $('#tabs').innerHTML = CASOS.map(c => `<button class="tab ${c.id === actual ? 'on' : ''}" data-id="${c.id}">${c.nombre}</button>`).join('');
+  const c = CASOS.find(x => x.id === actual);
+  $('#caso').innerHTML = `
+    <div class="caja"><p class="text-[15px]"><b>Para qué:</b> ${c.para}</p>
+      <p class="mt-2 text-[14px] font-semibold">Preparar</p><ol class="prep list-decimal pl-5 text-[14px]">${c.prep.map(p => `<li>${p}</li>`).join('')}</ol></div>
+    <div class="mt-4 grid gap-4 xl:grid-cols-2">${c.pasos.map((p, i) => `<div class="min-w-0"><p class="mb-2 text-[14px]"><span class="nums mr-1 font-semibold">${i + 1}.</span><span class="paso-chip ${CHIP[p.tipo][0]}">${CHIP[p.tipo][1]}</span> ${p.frase}</p>${p.html}</div>`).join('')}</div>
+    <div class="mt-4 grid gap-3 md:grid-cols-2"><div class="caja pasa"><b>Pasa si</b><p class="mt-1 text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="mt-1 text-[14px]">${c.falla}</p></div></div>
+    ${c.noError ? `<div class="caja ojo mt-3"><b>No es error</b><ul class="mt-1 list-disc pl-5 text-[14px]">${c.noError.map(n => `<li>${n}</li>`).join('')}</ul></div>` : ''}
+    ${c.api ? `<div class="mt-3"><p class="mb-1 text-[13px] font-semibold">Respuesta de get-web (pestaña Red)</p><pre class="api">${esc(c.api)}</pre></div>` : ''}
+    <div class="caja mt-3 text-[14px]"><b>Cómo reportar en la tarjeta:</b> «Caso ${c.id === 'R' ? 'de regresión' : c.id}: pasa» o «Caso ${c.id === 'R' ? 'de regresión' : c.id}: falla en el paso N», con la captura de la pantalla y, si hubo error, la respuesta de la pestaña Red. Antes de reportar un fallo, revisa «No es error» y <code>qa.md</code> §7.</div>`;
+  if (window.lucide) lucide.createIcons();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { actual = b.dataset.id; pintar(); window.scrollTo({ top: $('#tabs').offsetTop - 12 }); } });
+pintar();
+</script>
+</body>
+</html>
