@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GET › Certificados Infobip · mockup (buscar envíos y generar el certificado)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{primary:'hsl(0 0% 9%)','muted-foreground':'hsl(0 0% 45.1%)',input:'hsl(0 0% 89.8%)',border:'hsl(0 0% 92.8%)'}}}};
+</script>
+<style>
+html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+.nums{font-variant-numeric:tabular-nums}
+.mk-btn{border:1px solid #d4d4d4;background:#fff;border-radius:6px;padding:4px 10px;font-size:12px}
+.mk-btn.on{background:#171717;color:#fff;border-color:#171717}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip-gris{background:#f5f5f5;color:#525252}.chip-verde{background:#ecfdf5;color:#047857}.chip-negro{background:#171717;color:#fff}.chip-rosa{background:#fdf2f8;color:#be185d}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d4;background:#fff;font-size:14px;font-weight:500;color:#171717;white-space:nowrap}
+.btn:hover{background:#fafafa}.btn.rec{border-color:#34d399;box-shadow:0 0 0 1px #34d399}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.btn:focus-visible,.seg:focus-visible,.pest:focus-visible{outline:2px solid #171717;outline-offset:2px}
+.seg{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:5px;font-size:13px;font-weight:500;color:#525252}
+.seg.on{background:#fff;color:#0a0a0a;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg[disabled]{color:#a3a3a3;cursor:not-allowed}
+.pest{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 4px;margin-right:24px;font-size:14px;font-weight:500;color:#737373}
+.pest.on{color:#0a0a0a}.pest.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#059669}
+.lbl{display:block;margin-bottom:4px;font-size:11px;letter-spacing:.025em;text-transform:uppercase;color:#6b7280}
+.inp{height:38px;border-radius:8px;border:1px solid #d1d5db;background:#fff;padding:0 12px;font-size:14px}
+.inp.err{border-color:#db2777;box-shadow:0 0 0 1px #db2777}
+.cert{font-family:Arial,Helvetica,sans-serif;color:#222}
+.firma{font-family:'Snell Roundhand','Segoe Script','Brush Script MT',cursive;font-size:30px}
+</style>
+</head>
+<body class="bg-neutral-200 text-[hsl(0_0%_3.9%)] antialiased">
+
+<!-- Barra del mockup: no es parte de la pantalla -->
+<div class="relative z-[60] space-y-2 border-b border-neutral-300 bg-neutral-100 px-4 py-2 text-xs">
+  <div class="flex flex-wrap items-center gap-2">
+    <span class="font-semibold">Certificados Infobip · Escena:</span>
+    <button class="mk-btn" data-esc="inicio">1 · Pantalla al entrar</button>
+    <button class="mk-btn" data-esc="celular">2 · Resultados por celular</button>
+    <button class="mk-btn" data-esc="correo">3 · Resultados por correo</button>
+    <button class="mk-btn" data-esc="carga">4 · Buscando</button>
+    <button class="mk-btn" data-esc="vacio">5 · Sin envíos</button>
+    <button class="mk-btn" data-esc="rango">6 · Rango de más de 15 días</button>
+    <button class="mk-btn" data-esc="sinarchivos">7 · Periodo sin archivos</button>
+    <button class="mk-btn" data-esc="error">8 · Servicio sin respuesta</button>
+    <button class="mk-btn" data-esc="confirmar">9 · Generar certificado</button>
+    <button class="mk-btn" data-esc="certificado">10 · Certificado listo</button>
+    <button class="mk-btn" data-esc="nit">11 · Por cédula o NIT (después)</button>
+  </div>
+  <p id="nota" class="text-neutral-600"></p>
+</div>
+
+<div class="w-full bg-white"><div class="flex min-h-screen">
+
+<!-- Menú lateral de get (calcado de AQ-038) -->
+<aside class="relative flex w-[272px] shrink-0 flex-col bg-[#18181b]">
+  <div class="flex h-14 shrink-0 items-center justify-between border-b border-[#27272a] px-4">
+    <div class="flex items-center gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-[#fafafa] text-[13px] font-black text-neutral-900">g</span><span class="text-lg font-bold tracking-tight text-white">get</span></div>
+    <i data-lucide="panel-left-close" class="h-[18px] w-[18px] text-[#a1a1aa]"></i>
+  </div>
+  <nav class="flex flex-col gap-1 p-2 pt-3 text-sm">
+    <a class="mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-[#a1a1aa]"><i data-lucide="layout-dashboard" class="h-4 w-4 text-[#71717a]"></i>Dashboard<i data-lucide="chevron-right" class="ml-auto h-4 w-4 text-[#71717a]"></i></a>
+    <a class="mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-[#a1a1aa]"><i data-lucide="package" class="h-4 w-4 text-[#71717a]"></i>Pedidos<i data-lucide="chevron-right" class="ml-auto h-4 w-4 text-[#71717a]"></i></a>
+    <a class="mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-[#a1a1aa]"><i data-lucide="wallet" class="h-4 w-4 text-[#71717a]"></i>QUAC<i data-lucide="chevron-right" class="ml-auto h-4 w-4 text-[#71717a]"></i></a>
+    <a class="mx-2 flex h-8 items-center gap-2 rounded-md px-2 font-semibold text-[#fafafa]"><i data-lucide="scale" class="h-4 w-4 text-[#34d399]"></i>Jurídica<i data-lucide="chevron-down" class="ml-auto h-4 w-4 text-[#71717a]"></i></a>
+    <div class="mx-3.5 my-2 flex flex-col gap-1 border-l border-[#3f3f46] px-2.5 py-0.5 text-[13px]">
+      <a class="relative flex h-8 items-center gap-3 rounded-lg bg-white/10 px-3 font-medium text-white"><span class="absolute left-0 top-[7px] h-[18px] w-[2px] rounded-sm bg-[#34d399]"></span><i data-lucide="file-badge" class="h-4 w-4 text-[#34d399]"></i>Certificados Infobip</a>
+    </div>
+    <a class="mx-2 flex h-8 items-center gap-2 rounded-md px-2 text-[#a1a1aa]"><i data-lucide="settings" class="h-4 w-4 text-[#71717a]"></i>Configuración<i data-lucide="chevron-right" class="ml-auto h-4 w-4 text-[#71717a]"></i></a>
+  </nav>
+</aside>
+
+<main class="relative flex min-w-0 flex-1 flex-col bg-white">
+  <header class="flex min-h-16 shrink-0 items-center justify-between gap-4 border-b border-[hsl(0_0%_91%)] px-8 py-3">
+    <div class="relative w-[448px] text-muted-foreground"><span class="absolute left-0 top-0 flex h-10 w-12 items-center justify-center"><i data-lucide="search" class="h-5 w-5"></i></span>
+      <input type="search" placeholder="Filtrar menú..." class="h-10 w-full rounded-md border border-input bg-transparent pl-12 pr-3 text-sm shadow-sm outline-none"></div>
+    <div class="flex items-center gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-neutral-200 text-xs font-semibold text-neutral-700">DR</span>
+      <div class="text-sm leading-tight"><div class="font-medium">Daniela Rojas</div><div class="text-xs text-muted-foreground">juridica@empresa-ejemplo.co</div></div></div>
+  </header>
+  <div class="border-b border-border bg-white px-8 py-2"><ol class="flex items-center gap-2.5 text-sm text-muted-foreground">
+    <li><i data-lucide="house" class="h-4 w-4"></i></li><li><i data-lucide="chevron-right" class="h-3.5 w-3.5"></i></li><li>Jurídica</li><li><i data-lucide="chevron-right" class="h-3.5 w-3.5"></i></li><li class="text-neutral-900">Certificados Infobip</li></ol></div>
+  <div id="vista" class="flex flex-1 flex-col bg-gray-50"></div>
+  <div id="capa"></div>
+</main></div></div>
+
+<script>
+/* ---------- Datos de ejemplo: todos inventados ---------- */
+const LOGO='data:image/jpeg;base64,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';
+const $=id=>document.getElementById(id);
+const ic=(n,c='h-4 w-4')=>`<i data-lucide="${n}" class="${c}"></i>`;
+const chip=(t,x,i)=>`<span class="chip chip-${t}">${i?ic(i,'h-3 w-3'):''}${x}</span>`;
+
+const CANAL={sms:{n:'SMS',i:'message-square'},wa:{n:'WhatsApp',i:'message-circle'},mail:{n:'Correo',i:'mail'}};
+/* Estado como lo trae Infobip → como se lee en GET y en el certificado */
+const ESTADO={Delivered:['verde','Entregado','Entregado al operador'],Undeliverable:['rosa','No entregado','No entregado'],Rejected:['rosa','Rechazado','Rechazado'],Expired:['gris','Vencido sin entregar','Vencido sin entregar']};
+
+const ENVIOS_CEL=[
+ {id:1,c:'sms',fecha:'02/06/2026',hora:'10:15:22',cuenta:'Grupo Baguer',de:'890191',para:'573105550142',campana:'Broadcast_SMS_Cartera_Mora_junio_02_2026',txt:'BAGUER Notifica mora en su obligacion y sera reportado a DATACREDITO-CIFIN. Cancele antes de 20 dias y evite reportes ART.12 LEY1266/2008. Inf bit.ly/Stcupo',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'02/06/2026 10:15:25',red:'Claro (Comcel)',mid:'292061314372654872',partes:2},
+ {id:2,c:'wa',fecha:'03/06/2026',hora:'08:02:01',cuenta:'Baguer- Porcuotas',de:'573124605748',para:'573105550142',plantilla:'estado_de_cuenta_ordinaria',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'03/06/2026 08:02:11',visto:'03/06/2026 08:35:50',red:'Claro (Comcel)',mid:'0a714ad2-cc5a-4fd8-82ec-191ba2b6ff23'},
+ {id:3,c:'sms',fecha:'05/06/2026',hora:'14:40:09',cuenta:'Grupo Baguer',de:'891900',para:'573105550142',campana:'',txt:'QUAC: tu codigo de verificacion es 482190. No lo compartas con nadie.',est:'Rejected',razon:'REJECTED_DESTINATION_BLOCKLISTED',fin:'05/06/2026 14:40:09',red:'Claro (Comcel)',mid:'302061314372666535',partes:1},
+ {id:4,c:'wa',fecha:'08/06/2026',hora:'09:10:44',cuenta:'Baguer- Porcuotas',de:'573124605748',para:'573105550142',plantilla:'cl_plazo_recordatorio_de_pago',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'08/06/2026 09:10:47',visto:'',red:'Claro (Comcel)',mid:'50e2a339-2b67-4653-89df-19168a12b0c4'},
+ {id:5,c:'wa',fecha:'12/06/2026',hora:'07:30:02',cuenta:'Baguer- Porcuotas',de:'573124605748',para:'573105550142',plantilla:'recordatorio_proxima_cuota_quac',est:'Expired',razon:'EXPIRED_EXPIRED',fin:'13/06/2026 07:30:02',visto:'',red:'Claro (Comcel)',mid:'7c1d02aa-41f5-4b7e-9d0e-3a51c2e9f871'},
+ {id:6,c:'sms',fecha:'13/06/2026',hora:'09:37:26',cuenta:'Grupo Baguer',de:'891900',para:'573105550142',campana:'Broadcast_SMS_STIRPE_Activos_150x800_250x1Millon_junio_13_2026',txt:'STIRPE: Tienes 2 bonos para ti. Bono 1: $150MIL en compra desde $800MIL, cupon ST150KJUN. Bono 2: $250MIL en compra desde $1MILLON. Aplican TyC stirpe.co',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'13/06/2026 09:37:28',red:'Claro (Comcel)',mid:'312061314372671120',partes:2},
+];
+const ENVIOS_MAIL=[
+ {id:11,c:'mail',fecha:'03/06/2026',hora:'07:00:12',cuenta:'Baguer- Porcuotas',de:'contacto@transactional.quac.co',para:'m.ruiz.ejemplo@gmail.com',asunto:'🔔 Evita cargos adicionales, pon tu cuenta al día',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'03/06/2026 07:00:14',aperturas:2,mid:'v12evsh44aa3dl3h2kqq'},
+ {id:12,c:'mail',fecha:'10/06/2026',hora:'07:00:40',cuenta:'Baguer- Porcuotas',de:'contacto@transactional.quac.co',para:'m.ruiz.ejemplo@gmail.com',asunto:'💳 ¿Tienes un saldo pendiente? Aquí te decimos cómo pagarlo',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'10/06/2026 07:00:43',aperturas:0,mid:'9g97a7qvconjuc1qgmnn'},
+ {id:13,c:'mail',fecha:'14/06/2026',hora:'18:22:05',cuenta:'Baguer- Porcuotas',de:'contacto@transactional.quac.co',para:'m.ruiz.ejemplo@gmail.com',asunto:'Código de verificación para restablecer contraseña',est:'Undeliverable',razon:'UNDELIVERABLE_REJECTED_OPERATOR',fin:'14/06/2026 18:22:06',aperturas:0,mid:'k2p0fq81rbn7xx3tq4sd'},
+];
+
+/* ---------- Estado de la maqueta ---------- */
+const S={esc:'inicio',tipo:'cel',valor:'',desde:'2026-06-01',hasta:'2026-06-15',fase:'form',pest:'todos',sel:new Set(),detalle:null,modal:null,origen:'servicio'};
+const NOTAS={
+ inicio:'Al entrar no se busca nada. El rango arranca con los últimos 15 días. NIT queda visible pero apagado hasta la fase siguiente.',
+ celular:'Por celular salen SMS y WhatsApp. Del SMS se ve el texto completo; de WhatsApp el archivo trae solo el nombre de la plantilla. Por defecto quedan marcados solo los envíos entregados.',
+ correo:'Por correo sale solo el canal Correo. Se ve el asunto; el cuerpo del correo no viene en el archivo de Infobip.',
+ carga:'La primera vez se busca en los archivos de Infobip (SMS, WhatsApp y correo en paralelo) y el resultado se guarda en GET. La siguiente consulta igual sale de GET.',
+ vacio:'El dato existe pero no tuvo envíos en ese rango.',
+ rango:'El rango máximo es 15 días. El botón Buscar se apaga y la fecha final se marca.',
+ sinarchivos:'Hoy los archivos convertidos van desde 2024. Un rango anterior avisa en vez de mostrar «sin envíos», para no confundir «no hubo» con «no tenemos el archivo».',
+ error:'El servicio de búsqueda no respondió. Se puede reintentar; no se muestra un resultado parcial.',
+ confirmar:'El certificado va por canal, como la plantilla de Infobip. Si hay SMS y WhatsApp marcados, salen dos certificados.',
+ certificado:'Vista del PDF con la plantilla «Modificable Infobip Jun26»: mismo encabezado, tabla To · Sent at · Status · Text, firma y pie.',
+ nit:'Fase siguiente: la cédula o NIT trae del servicio de clientes los celulares y correos registrados, y se elige cuáles buscar.',
+};
+
+function escena(e){
+  Object.assign(S,{esc:e,detalle:null,modal:null,pest:'todos',origen:'servicio'});
+  if(['inicio','carga','rango','sinarchivos','error','vacio'].includes(e)) Object.assign(S,{tipo:'cel',valor:'3105550142',desde:'2026-06-01',hasta:'2026-06-15'});
+  if(e==='inicio') Object.assign(S,{fase:'form',valor:'',desde:'2026-11-20',hasta:'2026-12-04'});
+  if(e==='celular'){Object.assign(S,{tipo:'cel',valor:'3105550142',fase:'res'});marcarEntregados();}
+  if(e==='correo'){Object.assign(S,{tipo:'mail',valor:'m.ruiz.ejemplo@gmail.com',fase:'res'});marcarEntregados();}
+  if(e==='carga') S.fase='carga';
+  if(e==='vacio') Object.assign(S,{fase:'vacio',valor:'3009998877'});
+  if(e==='rango') Object.assign(S,{fase:'form',desde:'2026-06-01',hasta:'2026-06-30'});
+  if(e==='sinarchivos') Object.assign(S,{fase:'sinarchivos',desde:'2023-04-14',hasta:'2023-04-28'});
+  if(e==='error') S.fase='error';
+  if(e==='confirmar'){Object.assign(S,{tipo:'cel',valor:'3105550142',fase:'res',modal:'confirmar'});marcarEntregados();}
+  if(e==='certificado'){Object.assign(S,{tipo:'cel',valor:'3105550142',fase:'res',modal:'cert'});marcarEntregados();}
+  if(e==='nit') Object.assign(S,{tipo:'nit',valor:'1098765432',fase:'nit'});
+  pintar();
+}
+const lista=()=>S.tipo==='mail'?ENVIOS_MAIL:ENVIOS_CEL;
+function marcarEntregados(){S.sel=new Set(lista().filter(x=>x.est==='Delivered').map(x=>x.id));}
+
+/* ---------- Reglas de la pantalla ---------- */
+const dias=()=>Math.round((new Date(S.hasta)-new Date(S.desde))/864e5)+1;
+const fmtF=s=>{const [y,m,d]=s.split('-');return `${+d}-${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m-1]}-${y}`;};
+function errorRango(){
+  if(!S.desde||!S.hasta) return 'Elige las dos fechas.';
+  if(dias()<1) return 'La fecha final es anterior a la inicial.';
+  if(dias()>15){const h=new Date(S.desde);h.setDate(h.getDate()+14);return `El rango máximo es 15 días. Con inicio el ${fmtF(S.desde)}, la fecha final llega hasta el ${fmtF(h.toISOString().slice(0,10))}.`;}
+  return '';
+}
+function errorValor(){
+  const v=S.valor.trim(); if(!v) return '';
+  if(S.tipo==='cel'&&!/^(57)?3\d{9}$/.test(v.replace(/\D/g,''))) return 'Escribe un celular de 10 dígitos que empiece por 3.';
+  if(S.tipo==='mail'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return 'Escribe un correo completo, por ejemplo nombre@dominio.com.';
+  return '';
+}
+const celTxt=v=>{const d=v.replace(/\D/g,'').replace(/^57/,'');return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:v;};
+
+/* ---------- Piezas ---------- */
+function filtros(){
+  const er=errorRango(), ev=errorValor(), puede=S.valor.trim()&&!er&&!ev&&S.fase!=='carga';
+  const ph={cel:'300 123 4567',mail:'nombre@dominio.com',nit:'Cédula o NIT'}[S.tipo];
+  return `<section class="rounded-xl border border-neutral-200 bg-white p-5">
+   <div class="flex flex-wrap items-end gap-4">
+    <div><span class="lbl">Buscar por</span>
+      <div class="inline-flex rounded-md bg-neutral-100 p-1">
+        <button class="seg ${S.tipo==='cel'?'on':''}" onclick="cambiaTipo('cel')">${ic('smartphone','h-3.5 w-3.5')}Celular</button>
+        <button class="seg ${S.tipo==='mail'?'on':''}" onclick="cambiaTipo('mail')">${ic('mail','h-3.5 w-3.5')}Correo</button>
+        <button class="seg ${S.tipo==='nit'?'on':''}" ${S.esc==='nit'?'':'disabled title="Llega en la fase siguiente"'} onclick="cambiaTipo('nit')">${ic('id-card','h-3.5 w-3.5')}Cédula o NIT${S.esc==='nit'?'':' <span class="chip chip-gris !px-1.5 !py-0 !text-[10px]">pronto</span>'}</button>
+      </div></div>
+    <div class="min-w-[260px] flex-1"><label class="lbl">${{cel:'Celular',mail:'Correo',nit:'Cédula o NIT'}[S.tipo]}</label>
+      <input id="valor" class="inp w-full ${ev?'err':''}" placeholder="${ph}" value="${S.valor}" oninput="S.valor=this.value;refrescarFiltros()"></div>
+    <div><label class="lbl">Enviado desde</label><input type="date" class="inp" value="${S.desde}" onchange="S.desde=this.value;refrescarFiltros()"></div>
+    <div><label class="lbl">Enviado hasta</label><input type="date" class="inp ${er?'err':''}" value="${S.hasta}" onchange="S.hasta=this.value;refrescarFiltros()"></div>
+    <button class="btn ${puede?'rec':''}" ${puede?'':'disabled'} onclick="buscar()">${ic('search')}Buscar</button>
+   </div>
+   <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+     ${er?`<span class="flex items-center gap-1.5 text-pink-700">${ic('circle-alert','h-3.5 w-3.5')}${er}</span>`:`<span class="text-neutral-500">${dias()} de 15 días · ${fmtF(S.desde)} a ${fmtF(S.hasta)}</span>`}
+     ${ev?`<span class="flex items-center gap-1.5 text-pink-700">${ic('circle-alert','h-3.5 w-3.5')}${ev}</span>`:''}
+     <span class="text-neutral-500">${S.tipo==='cel'?'Busca en SMS y WhatsApp.':S.tipo==='mail'?'Busca en Correo.':'Busca en los celulares y correos que elijas.'}</span>
+   </div></section>`;
+}
+function encabezado(){
+  return `<div class="flex items-start justify-between gap-4"><div><h1 class="text-xl font-semibold tracking-tight">Certificados Infobip</h1>
+    <p class="mt-1 text-sm text-neutral-500">Busca lo que se le envió a un celular o a un correo por Infobip y genera el certificado de envío.</p></div></div>`;
+}
+function estadoChip(e){const x=ESTADO[e];return chip(x[0],x[1]);}
+function mensaje(x){
+  if(x.c==='sms') return `<div class="text-neutral-900">${x.txt}</div>${x.campana?`<div class="mt-0.5 text-xs text-neutral-500">Campaña ${x.campana}</div>`:'<div class="mt-0.5 text-xs text-neutral-500">Envío directo, sin campaña</div>'}`;
+  if(x.c==='wa') return `<div class="flex items-center gap-2 text-neutral-900">Plantilla <span class="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-[12px]">${x.plantilla}</span></div><div class="mt-0.5 text-xs text-neutral-500">El archivo trae el nombre de la plantilla, no el texto con los datos del cliente</div>`;
+  return `<div class="text-neutral-900">${x.asunto}</div><div class="mt-0.5 text-xs text-neutral-500">Asunto · el cuerpo del correo no viene en el archivo</div>`;
+}
+function seguimiento(x){
+  if(x.c==='wa') return x.visto?`<span class="text-neutral-700">Leído ${x.visto.slice(11,16)}</span>`:'<span class="text-neutral-400">Sin leer</span>';
+  if(x.c==='mail') return x.aperturas?`<span class="text-neutral-700">Abierto ${x.aperturas} ${x.aperturas>1?'veces':'vez'}</span>`:'<span class="text-neutral-400">Sin abrir</span>';
+  return `<span class="text-neutral-400">${x.partes} ${x.partes>1?'partes':'parte'}</span>`;
+}
+function resultados(){
+  const L=lista(), cuenta=k=>L.filter(x=>x.c===k).length;
+  const canales=S.tipo==='mail'?['mail']:['sms','wa'];
+  const ver=S.pest==='todos'?L:L.filter(x=>x.c===S.pest);
+  const marcados=L.filter(x=>S.sel.has(x.id));
+  const todosVer=ver.length&&ver.every(x=>S.sel.has(x.id));
+  const quien=S.tipo==='mail'?S.valor:celTxt(S.valor);
+  return `<section class="rounded-xl border border-neutral-200 bg-white">
+   <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
+     <div><div class="text-base font-semibold">${L.length} envíos a ${quien}</div>
+       <div class="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">${ic(S.origen==='servicio'?'database-zap':'database','h-3.5 w-3.5')}${S.origen==='servicio'?'Traído de los archivos de Infobip y guardado en GET hoy 10:14':'Guardado en GET desde el 2-dic-2026 10:14'}</div></div>
+     <span class="text-xs text-neutral-500">${fmtF(S.desde)} a ${fmtF(S.hasta)}</span>
+   </div>
+   <div class="mt-2 flex border-b border-neutral-200 px-5">
+     ${canales.length>1?`<button class="pest ${S.pest==='todos'?'on':''}" onclick="S.pest='todos';pintar()">Todos <span class="chip chip-gris !px-2 !py-0">${L.length}</span></button>`:''}
+     ${canales.map(k=>`<button class="pest ${S.pest===k||canales.length===1?'on':''}" onclick="S.pest='${k}';pintar()">${ic(CANAL[k].i)}${CANAL[k].n} <span class="chip chip-gris !px-2 !py-0">${cuenta(k)}</span></button>`).join('')}
+   </div>
+   <table class="w-full text-sm">
+    <thead><tr class="border-b border-neutral-200 text-left text-xs text-neutral-500">
+      <th class="w-10 py-2.5 pl-5"><input type="checkbox" ${todosVer?'checked':''} onclick="marcarTodos(this.checked)" aria-label="Marcar todos"></th>
+      <th class="px-3 py-2.5 font-medium">Enviado</th>${S.pest==='todos'&&canales.length>1?'<th class="px-3 py-2.5 font-medium">Canal</th>':''}
+      <th class="px-3 py-2.5 font-medium">Quién lo envió</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Asunto':'Mensaje'}</th>
+      <th class="px-3 py-2.5 font-medium">Estado</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Apertura':'Lectura'}</th><th class="w-10 pr-5"></th></tr></thead>
+    <tbody>${ver.map(x=>`<tr class="border-b border-neutral-100 align-top last:border-0 ${S.sel.has(x.id)?'bg-emerald-50/40':''}">
+      <td class="py-3 pl-5"><input type="checkbox" ${S.sel.has(x.id)?'checked':''} onclick="alterna(${x.id})" aria-label="Incluir en el certificado"></td>
+      <td class="nums whitespace-nowrap px-3 py-3"><div class="font-medium">${x.fecha}</div><div class="text-xs text-neutral-500">${x.hora}</div></td>
+      ${S.pest==='todos'&&canales.length>1?`<td class="whitespace-nowrap px-3 py-3"><span class="flex items-center gap-1.5 text-neutral-700">${ic(CANAL[x.c].i,'h-3.5 w-3.5 text-neutral-500')}${CANAL[x.c].n}</span></td>`:''}
+      <td class="px-3 py-3"><div class="text-neutral-800">${x.cuenta.replace('Baguer- ','')}</div><div class="nums text-xs text-neutral-500">${x.de}</div></td>
+      <td class="max-w-[520px] px-3 py-3">${mensaje(x)}</td>
+      <td class="whitespace-nowrap px-3 py-3">${estadoChip(x.est)}</td>
+      <td class="whitespace-nowrap px-3 py-3 text-xs">${seguimiento(x)}</td>
+      <td class="py-3 pr-5"><button class="rounded p-1 text-neutral-500 hover:bg-neutral-100" title="Ver detalle del envío" onclick="S.detalle=${x.id};pintar()">${ic('panel-right-open')}</button></td></tr>`).join('')}</tbody>
+   </table>
+   <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-5 py-3">
+     <span class="text-sm text-neutral-600">${marcados.length?`${marcados.length} marcados para el certificado · ${resumenCanales(marcados)}`:'Marca los envíos que van en el certificado'}</span>
+     <button class="btn ${marcados.length?'rec':''}" ${marcados.length?'':'disabled'} onclick="S.modal='confirmar';pintar()">${ic('file-badge')}Generar certificado</button>
+   </div></section>`;
+}
+function resumenCanales(m){const g={};m.forEach(x=>g[x.c]=(g[x.c]||0)+1);return Object.entries(g).map(([k,n])=>`${n} ${CANAL[k].n}`).join(' · ');}
+function cajaEstado(i,t,d,extra=''){
+  return `<section class="rounded-xl border border-neutral-200 bg-white px-6 py-14 text-center">
+    <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100 text-neutral-600">${ic(i,'h-5 w-5')}</div>
+    <div class="mt-3 text-base font-semibold">${t}</div><p class="mx-auto mt-1 max-w-[560px] text-sm text-neutral-500">${d}</p>${extra}</section>`;
+}
+function vistaNit(){
+  const op=[['cel','310 555 0142','Celular principal · actualizado 12-may-2026',true],['cel','300 222 8810','Celular anterior',false],['mail','m.ruiz.ejemplo@gmail.com','Correo principal',true]];
+  return `<section class="rounded-xl border border-neutral-200 bg-white">
+    <div class="px-5 pt-4"><div class="text-base font-semibold">Martha Lucía Ruiz Gómez · CC 1098765432</div>
+    <div class="mt-0.5 text-xs text-neutral-500">Datos de contacto registrados en el servicio de clientes. Elige en cuáles buscar.</div></div>
+    <ul class="mt-3 divide-y divide-neutral-100 border-t border-neutral-200">${op.map(o=>`<li class="flex items-center gap-3 px-5 py-3 text-sm">
+      <input type="checkbox" ${o[3]?'checked':''}>${ic(o[0]==='cel'?'smartphone':'mail','h-4 w-4 text-neutral-500')}
+      <span class="nums font-medium">${o[1]}</span><span class="text-neutral-500">${o[2]}</span></li>`).join('')}</ul>
+    <div class="flex items-center justify-between rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-5 py-3">
+      <span class="text-sm text-neutral-600">2 de 3 marcados · el resultado sale en una sola tabla, como en las escenas 2 y 3</span>
+      <button class="btn rec">${ic('search')}Buscar en los marcados</button></div></section>`;
+}
+function vistaPrincipal(){
+  let cuerpo='';
+  if(S.fase==='res') cuerpo=resultados();
+  else if(S.fase==='carga') cuerpo=`<section class="rounded-xl border border-neutral-200 bg-white px-6 py-14 text-center">
+     <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-neutral-100">${ic('loader-circle','h-5 w-5 animate-spin text-neutral-700')}</div>
+     <div class="mt-3 text-base font-semibold">Buscando en los archivos de Infobip</div>
+     <p class="mx-auto mt-1 max-w-[560px] text-sm text-neutral-500">La primera consulta de un celular puede tardar unos segundos. El resultado queda guardado en GET y la próxima vez sale de inmediato.</p>
+     <div class="mx-auto mt-5 flex max-w-[360px] flex-col gap-2 text-left text-sm">
+       <div class="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2"><span class="flex items-center gap-2">${ic('message-square','h-4 w-4 text-neutral-500')}SMS</span>${chip('verde','3 envíos','check')}</div>
+       <div class="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2"><span class="flex items-center gap-2">${ic('message-circle','h-4 w-4 text-neutral-500')}WhatsApp</span>${chip('negro','buscando')}</div></div></section>`;
+  else if(S.fase==='vacio') cuerpo=cajaEstado('inbox','Sin envíos en este rango',`No hay SMS ni WhatsApp enviados al ${celTxt(S.valor)} entre el ${fmtF(S.desde)} y el ${fmtF(S.hasta)}. Revisa el número o prueba otro rango.`);
+  else if(S.fase==='sinarchivos') cuerpo=cajaEstado('archive-x','No hay archivos de Infobip para ese periodo',`Hoy están cargados los envíos desde el 1-ene-2024. Los de ${S.desde.slice(0,4)} todavía no se han convertido, así que no se puede saber si hubo envíos. Esto no significa que no se haya enviado nada.`,`<div class="mt-4 text-xs text-neutral-500">Periodos disponibles: ${chip('gris','ene-2024 a nov-2026')}</div>`);
+  else if(S.fase==='error') cuerpo=cajaEstado('cloud-off','No se pudo consultar el servicio de búsqueda','El servicio que busca en los archivos de Infobip no respondió en 30 segundos. No se guardó nada; puedes intentar de nuevo.',`<button class="btn mt-5" onclick="buscar()">${ic('rotate-cw')}Intentar de nuevo</button>`);
+  else if(S.fase==='nit') cuerpo=vistaNit();
+  else cuerpo=cajaEstado('search','Escribe un celular o un correo','Elige el rango de envío (máximo 15 días) y pulsa Buscar. Se muestran los mensajes que salieron por Infobip con su estado de entrega.');
+  return `<div class="flex flex-col gap-5 px-8 py-6">${encabezado()}${filtros()}${cuerpo}</div>`;
+}
+
+/* ---------- Capas: detalle, confirmar, certificado ---------- */
+function filaDet(a,b){return `<div class="flex justify-between gap-6 border-b border-neutral-100 py-2 text-sm last:border-0"><dt class="shrink-0 text-neutral-500">${a}</dt><dd class="nums break-all text-right text-neutral-900">${b||'—'}</dd></div>`;}
+function capaDetalle(){
+  const x=[...ENVIOS_CEL,...ENVIOS_MAIL].find(y=>y.id===S.detalle);
+  const f=[['Canal',CANAL[x.c].n],['Cuenta de Infobip',x.cuenta],['Remitente',x.de],['Destinatario',x.para],['Enviado',x.fecha+' '+x.hora],['Estado',ESTADO[x.est][1]],['Motivo que reporta Infobip',x.razon],['Cerrado por Infobip',x.fin]];
+  if(x.c==='sms') f.push(['Campaña',x.campana],['Operador',x.red],['Partes del mensaje',x.partes]);
+  if(x.c==='wa') f.push(['Plantilla',x.plantilla],['Leído',x.visto],['Operador',x.red]);
+  if(x.c==='mail') f.push(['Asunto',x.asunto],['Aperturas',x.aperturas]);
+  f.push(['Id del mensaje en Infobip',`<span class="font-mono text-xs">${x.mid}</span>`]);
+  return `<div class="fixed inset-0 z-40 bg-black/30" onclick="S.detalle=null;pintar()"></div>
+   <aside class="fixed right-0 top-0 z-50 flex h-full w-[440px] flex-col bg-white shadow-xl">
+    <div class="flex items-center justify-between border-b border-neutral-200 px-5 py-4"><div class="text-base font-semibold">Detalle del envío</div>
+      <button class="rounded p-1 hover:bg-neutral-100" onclick="S.detalle=null;pintar()">${ic('x')}</button></div>
+    <div class="overflow-y-auto px-5 py-3">${x.c==='sms'?`<div class="mb-3 rounded-lg bg-neutral-50 p-3 text-sm">${x.txt}</div>`:''}<dl>${f.map(r=>filaDet(r[0],r[1])).join('')}</dl></div></aside>`;
+}
+function capaConfirmar(){
+  const m=lista().filter(x=>S.sel.has(x.id)); const g={};m.forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
+  const noEnt=m.filter(x=>x.est!=='Delivered').length;
+  const quien=S.tipo==='mail'?S.valor:'+57 '+celTxt(S.valor);
+  return `<div class="fixed inset-0 z-40 bg-black/40"></div>
+   <div class="fixed left-1/2 top-24 z-50 w-[560px] -translate-x-1/2 rounded-xl bg-white shadow-2xl">
+    <div class="px-6 pt-5"><div class="text-lg font-semibold">Generar certificado</div>
+      <p class="mt-1 text-sm text-neutral-500">Para ${quien}, con la plantilla de Infobip. Sale un PDF por canal.</p></div>
+    <ul class="mx-6 mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">${Object.entries(g).map(([k,v])=>`<li class="flex items-center justify-between px-4 py-3 text-sm">
+      <span class="flex items-center gap-2 font-medium">${ic(CANAL[k].i,'h-4 w-4 text-neutral-500')}Certificado de ${CANAL[k].n}</span><span class="text-neutral-600">${v.length} ${v.length>1?'envíos':'envío'} · ${v[0].fecha.slice(0,5)} a ${v[v.length-1].fecha.slice(0,5)}</span></li>`).join('')}</ul>
+    ${g.wa?`<p class="mx-6 mt-3 flex gap-2 text-xs text-neutral-600">${ic('info','h-4 w-4 shrink-0 text-neutral-500')}En WhatsApp la columna del mensaje lleva el nombre de la plantilla, porque es lo que trae el archivo de Infobip.</p>`:''}
+    ${noEnt?`<p class="mx-6 mt-2 flex gap-2 text-xs text-pink-700">${ic('circle-alert','h-4 w-4 shrink-0')}${noEnt} de los marcados no se entregaron; van en el certificado con su estado.</p>`:''}
+    <div class="mt-5 flex justify-end gap-2 rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-6 py-3">
+      <button class="btn" onclick="S.modal=null;pintar()">Cancelar</button>
+      <button class="btn rec" onclick="S.modal='cert';pintar()">${ic('file-badge')}Generar ${Object.keys(g).length>1?Object.keys(g).length+' certificados':'certificado'}</button></div></div>`;
+}
+function paginaCert(k,v){
+  const sms=k==='sms',wa=k==='wa',mail=k==='mail';
+  const quien=mail?S.valor:'+'+v[0].para;
+  const intro=mail?`Que a la dirección de correo: <b>${quien}</b> se le enviaron los siguientes correos electrónicos en las fechas que a continuación relaciono:`
+    :`Que al número celular: <b>${quien}</b> se le enviaron los siguientes mensajes ${sms?'de texto SMS':'de WhatsApp'} en las fechas que a continuación relaciono:`;
+  const col=mail?'Subject':'Text';
+  return `<div class="cert mx-auto w-[1056px] bg-white px-16 py-10 shadow-md" style="min-height:816px">
+    <div class="flex items-start justify-between text-[11px] text-neutral-500"><span>INFOBIP | Confidencial | 04/12/2026</span><img src="${LOGO}" alt="infobip" class="h-7"></div>
+    <div class="mt-6 text-[20px] font-bold">INFOBIP COLOMBIA SAS NIT: 900438922-1</div>
+    <div class="mt-6 text-center text-[15px] font-bold tracking-wide">CERTIFICA</div>
+    <p class="mt-4 text-[13px]">${intro}</p>
+    <table class="mt-4 w-full border-collapse text-[12px]"><thead><tr class="bg-neutral-100 text-left">
+      <th class="border border-neutral-300 px-2 py-1.5">To</th><th class="border border-neutral-300 px-2 py-1.5">Sent at</th><th class="border border-neutral-300 px-2 py-1.5">Status</th><th class="border border-neutral-300 px-2 py-1.5">${col}</th></tr></thead>
+      <tbody>${v.map(x=>`<tr><td class="whitespace-nowrap border border-neutral-300 px-2 py-1.5">${x.para}</td><td class="whitespace-nowrap border border-neutral-300 px-2 py-1.5">${x.fecha.replace(/(\d+)\/(\d+)\/(\d+)/,(a,d,m,y)=>`${d}-${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]}-${y}`)} ${x.hora}</td>
+        <td class="whitespace-nowrap border border-neutral-300 px-2 py-1.5">${ESTADO[x.est][2]}</td><td class="border border-neutral-300 px-2 py-1.5">${sms?x.txt:wa?'Plantilla '+x.plantilla:x.asunto}</td></tr>`).join('')}</tbody></table>
+    <p class="mt-8 text-[13px]">Bogotá, diciembre 2026</p>
+    <div class="mt-4"><div class="firma">Firma</div><div class="text-[10px] text-neutral-400">(imagen de la firma de la plantilla)</div></div>
+    <div class="mt-1 text-[13px] leading-snug">Nombre del representante legal<br>Documento del representante<br>Representante Legal</div>
+    <div class="mt-10 border-t border-neutral-300 pt-3 text-[10px] leading-snug text-neutral-500">Associate Member<br>Infobip Colombia S.A.S. | Mobile Services Cloud · NIT: 900438922-1<br>Representante legal: (representantes legales de Infobip). Carrera 11B#97-56 Oficina 601, Bogotá, Colombia<br>info@infobip.com | www.infobip.com <span class="float-right">Page 1</span></div></div>`;
+}
+function capaCert(){
+  const m=lista().filter(x=>S.sel.has(x.id)); const g={};m.forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
+  const ks=Object.keys(g); S.certPest=ks.includes(S.certPest)?S.certPest:ks[0];
+  const base=S.tipo==='mail'?'correo':celTxt(S.valor).replace(/ /g,'');
+  return `<div class="fixed inset-0 z-40 bg-black/50"></div>
+   <div class="fixed inset-x-10 bottom-6 top-24 z-50 flex flex-col overflow-hidden rounded-xl bg-neutral-100 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-neutral-200 bg-white px-6 py-3">
+      <div class="flex items-center gap-3"><span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-white">${ic('check')}</span>
+        <div><div class="text-base font-semibold">${ks.length>1?ks.length+' certificados listos':'Certificado listo'}</div><div class="text-xs text-neutral-500">Generado hoy 10:16 por Daniela Rojas · queda en el historial de esta búsqueda</div></div></div>
+      <div class="flex items-center gap-2">${ks.length>1?`<button class="btn">${ic('download')}Descargar los ${ks.length} (.zip)</button>`:''}
+        <button class="btn rec">${ic('download')}Descargar PDF</button>
+        <button class="rounded p-1.5 hover:bg-neutral-100" onclick="S.modal=null;pintar()" title="Cerrar">${ic('x')}</button></div></div>
+    ${ks.length>1?`<div class="flex gap-1 border-b border-neutral-200 bg-white px-6">${ks.map(k=>`<button class="pest ${S.certPest===k?'on':''}" onclick="S.certPest='${k}';pintar()">${ic(CANAL[k].i)}certificado-${CANAL[k].n.toLowerCase()}-${base}.pdf</button>`).join('')}</div>`:''}
+    <div class="flex-1 overflow-auto p-8">${paginaCert(S.certPest,g[S.certPest])}</div></div>`;
+}
+
+/* ---------- Acciones ---------- */
+function cambiaTipo(t){S.tipo=t;S.valor=t==='nit'?'1098765432':'';S.fase=t==='nit'?'nit':'form';pintar();setTimeout(()=>$('valor')?.focus(),0);}
+function refrescarFiltros(){const v=$('valor'),pos=v?.selectionStart,act=document.activeElement===v;pintar();if(act){const n=$('valor');n.focus();n.setSelectionRange(pos,pos);}}
+function buscar(){
+  S.fase='carga';S.modal=null;S.detalle=null;pintar();
+  setTimeout(()=>{const d=S.valor.replace(/\D/g,'');
+    if(S.desde<'2024-01-01') S.fase='sinarchivos';
+    else if(S.tipo==='cel'&&!d.endsWith('3105550142')) S.fase='vacio';
+    else if(S.tipo==='mail'&&S.valor.trim()!=='m.ruiz.ejemplo@gmail.com') S.fase='vacio';
+    else {S.fase='res';S.pest='todos';marcarEntregados();}
+    pintar();},1400);
+}
+function alterna(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintar();}
+function marcarTodos(v){const L=S.pest==='todos'?lista():lista().filter(x=>x.c===S.pest);L.forEach(x=>v?S.sel.add(x.id):S.sel.delete(x.id));pintar();}
+
+function pintar(){
+  $('vista').innerHTML=vistaPrincipal();
+  $('capa').innerHTML=S.detalle?capaDetalle():S.modal==='confirmar'?capaConfirmar():S.modal==='cert'?capaCert():'';
+  $('nota').textContent=NOTAS[S.esc]||'';
+  document.querySelectorAll('[data-esc]').forEach(b=>b.classList.toggle('on',b.dataset.esc===S.esc));
+  lucide.createIcons();
+}
+document.querySelectorAll('[data-esc]').forEach(b=>b.onclick=()=>escena(b.dataset.esc));
+escena('inicio');
+</script>
+</body>
+</html>
