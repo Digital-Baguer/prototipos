@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQ-039 · Guía visual de pruebas · Levantar bloqueo de Infobip y Enviar código</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<style>
+html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+.nums{font-variant-numeric:tabular-nums}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:9999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+.chip-gris{background:#f5f5f5;color:#525252}.chip-verde{background:#ecfdf5;color:#047857}.chip-rosa{background:#fdf2f8;color:#be185d}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:6px;border:1px solid #d4d4d4;background:#fff;font-size:14px;font-weight:500;color:#171717;white-space:nowrap}
+.btn.rec{border:2px solid #34d399;font-weight:600}
+.btn.lleno{background:#171717;color:#fff;border-color:#171717}
+.btn.apagado{opacity:.45}
+.toque{box-shadow:0 0 0 4px rgba(252,211,77,.9);border-radius:8px}
+.mira{box-shadow:0 0 0 3px rgba(23,23,23,.55);border-radius:8px}
+.paso-chip{border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;display:inline-block}
+.c-toca{background:#fef3c7;color:#92400e}.c-ver{background:#e5e5e5;color:#171717}.c-error{background:#fce7f3;color:#9d174d}
+.tab{border:1px solid #d4d4d4;background:#fff;color:#404040;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500}
+.tab.on{background:#171717;border-color:#171717;color:#fff}
+.caja{border:1px solid #e5e5e5;border-radius:12px;background:#fff;padding:14px 16px}
+.pasa{border-left:4px solid #059669}.falla{border-left:4px solid #be185d}.ojo{border-left:4px solid #737373}
+.pantalla{border:1px solid #e5e5e5;border-radius:12px;background:#fafafa;padding:12px;width:330px;flex:0 0 auto}
+pre{white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-900">
+<main class="w-full px-6 py-6">
+
+<header>
+  <p class="text-xs font-semibold uppercase tracking-wide text-neutral-500">AQ-039 · Jira AQ-131 · Guía visual de pruebas</p>
+  <h1 class="mt-1 text-2xl font-semibold">Diagnóstico de la app: levantar el bloqueo de Infobip y «Enviar código»</h1>
+  <p class="mt-2 text-sm text-neutral-600">Cada pestaña es un caso de <code>qa.md</code> §6, con el mismo número. Los textos salen del código de las ramas <code>feature/AQ-039</code>: api-quac-v2 <code>94dea</code> y get-web <code>b7e9e</code>. Los datos son de ejemplo. La cédula y el celular reales de cada caso están en <code>qa.md</code>.</p>
+</header>
+
+<section class="caja mt-5">
+  <h2 class="font-semibold">Antes de empezar</h2>
+  <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm">
+    <li>Correr <code>api-quac-v2/docs/deploy/AQ-039-quacapi.sql</code> en <code>quacapi</code> y la query A de <code>qa.md</code> §5: debe dar 3 filas.</li>
+    <li>Poner <code>INFOBIP_BLOCKLIST_API_KEY</code> en el entorno del api. Sin ella, consultar y levantar responden 503.</li>
+    <li>Desplegar el api, y después get-web con build.</li>
+    <li>Entrar a get-web → Quac → Diagnóstico de la app (<code>/quac/diagnostico-app</code>) con un usuario de rol 36 (<code>actuar_diagnostico_app</code>) y las acciones de soporte encendidas. Para el caso 7, otro usuario de rol 21.</li>
+    <li>Tener a mano la query C de <code>qa.md</code> §5 para elegir celulares bloqueados, y la D para ver el rastro después de cada caso.</li>
+    <li>Con un celular real, el cliente tiene que estar al teléfono: quitar un número de Infobip es real e inmediato.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+</main>
+<script>
+const ic = (n, c = 'h-4 w-4') => `<i data-lucide="${n}" class="${c}"></i>`;
+const CEL = '300 •••• 4567';
+
+const recuadro = (tono, titulo, cuerpo, botones) => {
+  const t = tono === 'rosa' ? 'border-pink-200 bg-pink-50' : tono === 'verde' ? 'border-emerald-200 bg-emerald-50' : 'border-neutral-200 bg-white';
+  return `<div class="rounded-lg border ${t} p-3"><p class="text-sm font-semibold">${titulo}</p><p class="mt-1 text-[13px] text-neutral-700">${cuerpo}</p>${botones ? `<div class="mt-3 flex flex-wrap gap-2">${botones}</div>` : ''}</div>`;
+};
+const btn = (txt, cls = '', icono = '') => `<span class="btn ${cls}">${icono ? ic(icono) : ''}${txt}</span>`;
+const dialogo = (cuerpo, listo, extra = '') => `<div class="rounded-lg border border-neutral-300 bg-white p-3 shadow-sm">
+  <p class="text-sm font-semibold">Levantar bloqueo de Infobip</p>
+  <p class="mt-1 text-xs text-neutral-500">Celular ${CEL} de Diana. Queda registrado con tu usuario y el motivo.</p>
+  <div class="mt-3 rounded-md bg-neutral-100 px-3 py-2 text-[13px]">${cuerpo}</div>${extra}
+  <div class="mt-3 flex justify-end gap-2">${btn('Cancelar')}${btn('Levantar bloqueo', listo ? 'lleno' : 'lleno apagado')}</div></div>`;
+const motivo = (sel) => `<div class="mt-3 text-[13px]"><p class="font-medium">Motivo</p><div class="mt-1 space-y-1">${['No le llega el código', 'El cliente pidió volver a recibir mensajes', 'Otro'].map((m) => `<div class="flex items-center gap-2 ${m === sel ? 'mira px-1' : ''}"><span class="h-3.5 w-3.5 rounded-full border ${m === sel ? 'border-[5px] border-neutral-900' : 'border-neutral-400'}"></span>${m}</div>`).join('')}</div></div>`;
+const casilla = (ok) => `<div class="mt-3 flex items-start gap-2 text-[13px] ${ok ? '' : 'mira p-1'}"><span class="mt-0.5 flex h-4 w-4 items-center justify-center rounded border ${ok ? 'border-neutral-900 bg-neutral-900 text-white' : 'border-neutral-400'}">${ok ? ic('check', 'h-3 w-3') : ''}</span><span>Confirmo que el cliente pidió volver a recibir mensajes</span></div>`;
+const aviso = (tono, txt) => `<div class="flex items-start gap-2 rounded-md border ${tono === 'verde' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-pink-200 bg-pink-50 text-pink-800'} px-3 py-2 text-[13px]">${ic(tono === 'verde' ? 'circle-check' : 'circle-alert', 'mt-0.5 h-4 w-4 shrink-0')}<span>${txt}</span></div>`;
+const fila = (hora, titulo, detalle, res) => `<div class="flex items-start justify-between gap-2 border-b border-neutral-200 py-2 text-[13px] last:border-0"><div><p class="font-medium">${titulo}</p><p class="text-neutral-500">${detalle}</p></div><div class="text-right"><span class="chip ${res === 'No se hizo' ? 'chip-gris' : 'chip-verde'}">${res}</span><p class="nums mt-1 text-xs text-neutral-500">${hora}</p></div></div>`;
+const tabla = (t, filas) => `<div class="rounded-lg border border-neutral-200 bg-white px-3"><p class="pt-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">${t}</p>${filas}</div>`;
+
+const P = (chip, pie, html) => ({ chip, pie, html });
+const BLOQ = (botones) => recuadro('rosa', 'El SMS no le llega: su celular está bloqueado por Infobip', `Infobip tiene el ${CEL} en su lista de bloqueo desde el 27-nov 7:30 p. m. Mientras tanto la app le da el código por llamada. Toca «Levantar bloqueo de Infobip» para que el SMS y el WhatsApp vuelvan a salir.`, botones);
+
+const CASOS = [
+  { n: 1, tab: 'Ya no está en Infobip', para: 'El caso que originó el REQ: Infobip ya no tiene el número, pero el api sigue con SMS y WhatsApp bloqueados.',
+    preparar: 'La cédula del caso 1 de qa.md. Su celular salió de la lista de Infobip en la prueba del 3-dic, y el api lo tiene bloqueado desde el 27-nov.',
+    pasos: [
+      P('toca', 'En la ficha, toca «Levantar bloqueo de Infobip». Sale en el recuadro rosa del equipo o en el aviso de encima de «Equipos».', BLOQ(btn('Levantar bloqueo de Infobip', 'rec toque') + btn('Enviar código'))),
+      P('debe verse', 'Primero «Consultando a Infobip…». Después el texto de abajo. Elige «No le llega el código».', dialogo('El número ya no está en la lista de Infobip. Al confirmar, la app vuelve a mandarle SMS y WhatsApp.', true, motivo('No le llega el código'))),
+      P('toca', 'Toca «Levantar bloqueo». Como no hay nada que quitar, responde en menos de un segundo.', `<div class="flex justify-end">${btn('Levantar bloqueo', 'lleno toque')}</div>`),
+      P('debe verse', 'Sale el aviso de éxito y el recuadro pasa a verde.', aviso('verde', 'Bloqueo levantado. El SMS y el WhatsApp ya pueden salir.') + '<div class="mt-2"></div>' + recuadro('verde', 'El SMS y el WhatsApp ya pueden salir', `Soporte levantó el bloqueo a las 9:40 a. m. Infobip confirmó que el ${CEL} ya no está en su lista. Toca «Enviar código» o pídele al cliente que toque Reenviar en la app.`, btn('Enviar código', 'rec'))),
+      P('debe verse', 'La línea en el movimiento y la fila en «Gestión de soporte».', tabla('Movimiento', fila('9:40 a. m.', 'Bloqueo de Infobip levantado por soporte', `SMS y WhatsApp del ${CEL}`, 'Levantado')) + '<div class="mt-2"></div>' + tabla('Gestión de soporte', fila('9:40 a. m.', 'Levantar bloqueo de Infobip', 'No le llega el código · tu usuario', 'Levantado'))),
+    ],
+    pasa: ['Hay dos filas <code>levantado</code> con <code>proceso = soporte</code> en <code>envios_mensajes</code> (SMS y WhatsApp).', 'La query C baja en uno o dos.', 'No hay fila nueva en <code>infobip_blocklist_retiros</code>: no hubo nada que quitar.'],
+    falla: ['El recuadro sigue rosa después de recargar.', 'Aparece una fila en <code>infobip_blocklist_retiros</code>.'],
+    noEs: '«El número ya no está en la lista» y aun así libera: es a propósito (criterio 11).' },
+
+  { n: 2, tab: 'Sigue en Infobip', para: 'El quitado real, que nunca se ha probado: el número sale de la lista de Infobip y el SMS vuelve a llegar.',
+    preparar: 'Un celular de la query C con el cliente al teléfono. Tener a mano un reloj para medir cuánto tarda.',
+    pasos: [
+      P('toca', 'Toca «Levantar bloqueo de Infobip».', BLOQ(btn('Levantar bloqueo de Infobip', 'rec toque') + btn('Enviar código'))),
+      P('debe verse', 'El diálogo dice desde cuándo está y que lo cargaron a mano. Elige el motivo.', dialogo('En la lista de Infobip desde el 14 marzo 2025 · Lo cargaron a mano', true, motivo('No le llega el código'))),
+      P('toca', 'Toca «Levantar bloqueo» y mide el tiempo. El botón dice «Levantando…» mientras Infobip confirma: lo normal son unos segundos y el tope son 20 s.', `<div class="flex justify-end">${btn('Levantando…', 'lleno apagado toque')}</div>`),
+      P('debe verse', 'El mismo aviso verde y el recuadro verde del caso 1.', aviso('verde', 'Bloqueo levantado. El SMS y el WhatsApp ya pueden salir.')),
+      P('toca', 'Pídele al cliente que pida un código desde la app. Debe llegarle por SMS, no por llamada.', recuadro('', 'En el teléfono del cliente', 'Llega el SMS con el código.', '')),
+    ],
+    pasa: ['En <code>infobip_blocklist_retiros</code>: una fila <code>actor = soporte</code>, <code>http_status = 202</code>, <code>resultado = aceptado</code>.', 'El SMS siguiente sale con estado <code>entregado</code>.', 'Anotar en la tarjeta los segundos que tardó.'],
+    falla: ['Error 503 «No se pudo levantar el bloqueo: Infobip no confirmó…» a pesar de que el número sí salió.', 'El siguiente SMS vuelve con 2052.'],
+    noEs: '<code>resultado = aceptado</code> quiere decir que Infobip recibió el pedido (202), no que confirmó la salida. La confirmación son las filas <code>levantado</code>.',
+    extra: '<p class="font-semibold">Guardar la respuesta cruda de Infobip (P2-3)</p><p class="mt-1 text-sm">Antes de levantar, consultar el número con la llave y pegar la respuesta en la tarjeta. Si la forma no trae <code>results</code>, avisar al arquitecto: el api respondería 503.</p><pre class="mt-2 rounded-md bg-neutral-900 p-3 text-xs text-neutral-100">curl -s -H "Authorization: App $INFOBIP_BLOCKLIST_API_KEY" \\\n  "https://{base}/platform/1/blocklists?destination=573001234567"\n\n# Forma esperada (documentación leída el 3-dic):\n{"results":[{"destination":"573001234567","sourceType":"CUSTOM","channel":"SMS",\n  "createdDate":"2025-03-14T10:22:00.000+0000", ...}], "paging":{...}}</pre>' },
+
+  { n: 3, tab: 'Baja del cliente', para: 'Un número que el cliente dio de baja por un enlace solo sale si soporte confirma que el cliente lo pidió.',
+    preparar: 'Un celular bloqueado cuyo registro en Infobip sea <code>URL_OPT_OUT</code>. Si no hay uno a mano, el caso se ve con el diálogo y no se confirma.',
+    pasos: [
+      P('debe verse', 'El diálogo dice que el cliente se dio de baja y muestra la casilla. Con el motivo elegido y la casilla sin marcar, «Levantar bloqueo» sigue apagado.', dialogo('En la lista de Infobip desde el 2 octubre 2026 · El cliente se dio de baja por un enlace', false, motivo('El cliente pidió volver a recibir mensajes') + casilla(false))),
+      P('toca', 'Marca la casilla: el botón se enciende.', dialogo('En la lista de Infobip desde el 2 octubre 2026 · El cliente se dio de baja por un enlace', true, motivo('El cliente pidió volver a recibir mensajes') + casilla(true))),
+    ],
+    pasa: ['Sin la casilla el botón no se puede tocar.', 'Si se confirma, la fila de <code>soporte_acciones</code> lleva <code>cliente_confirmo: true</code> en <code>detalle_json</code>.'],
+    falla: ['El botón se enciende sin la casilla.'] },
+
+  { n: 4, tab: 'Infobip no responde', para: 'Si Infobip no contesta, no se libera nada y soporte puede reintentar.',
+    preparar: 'En un entorno de prueba, el api con <code>INFOBIP_BLOCKLIST_API_KEY</code> vacía o mala. Nunca en PROD.',
+    pasos: [
+      P('toca', 'Toca «Levantar bloqueo de Infobip».', BLOQ(btn('Levantar bloqueo de Infobip', 'rec toque'))),
+      P('error esperado', 'El diálogo no muestra motivo ni deja levantar: solo «Reintentar».', `<div class="rounded-lg border border-neutral-300 bg-white p-3"><p class="text-sm font-semibold">Levantar bloqueo de Infobip</p><div class="mt-3">${aviso('rosa', 'No se pudo consultar a Infobip. Intenta de nuevo.')}</div><div class="mt-2">${btn('Reintentar', 'toque', 'rotate-ccw')}</div><div class="mt-3 flex justify-end gap-2">${btn('Cancelar')}${btn('Levantar bloqueo', 'lleno apagado')}</div></div>`),
+    ],
+    pasa: ['No hay filas nuevas en <code>envios_mensajes</code> ni en <code>infobip_blocklist_retiros</code>.', 'El recuadro sigue rosa.'],
+    falla: ['El canal queda libre sin que Infobip haya respondido.'] },
+
+  { n: 5, tab: 'Código vencido', para: 'Con el código vencido, soporte manda uno nuevo sin que el cliente tenga que empezar de nuevo.',
+    preparar: 'Un cliente en crear cuenta o autorizar teléfono, con el proceso abierto y el código del celular enviado hace más de 60 minutos.',
+    pasos: [
+      P('debe verse', 'El recuadro dice que el código venció y resalta «Enviar código».', recuadro('', 'El código ya venció', 'El código ya venció. Toca «Enviar código» para mandarle uno nuevo.', btn('Enviar código', 'rec toque'))),
+      P('debe verse', 'El diálogo avisa que se genera uno nuevo. Elige SMS y el motivo.', `<div class="rounded-lg border border-neutral-300 bg-white p-3"><p class="text-sm font-semibold">Enviar código</p><p class="mt-2 rounded-md bg-neutral-100 px-3 py-2 text-[13px]">El código anterior venció. Se genera uno nuevo.</p><div class="mt-3 flex justify-end gap-2">${btn('Cancelar')}${btn('Enviar código', 'lleno')}</div></div>`),
+      P('debe verse', 'El aviso dice la hora del envío y hasta cuándo vale.', aviso('verde', 'Código nuevo enviado por SMS a las 10:05 a. m. Vale hasta las 11:05 a. m.')),
+      P('toca', 'El cliente escribe el código nuevo en la app: el paso pasa.', recuadro('', 'En la app', 'El paso del código queda hecho.', '')),
+    ],
+    pasa: ['<code>otp_celular_reenvios</code> del proceso no cambia.', 'En «Gestión de soporte», la fila dice «Código nuevo enviado».'],
+    falla: ['El cliente recibe un código que la app rechaza.', 'El contador de reenvíos sube.'],
+    noEs: 'La pestaña «Pasos» sigue diciendo «N envíos del mismo código» y el movimiento dice «Reenvío de soporte». Es el ajuste P2-1, abierto aparte: no se reporta como error de esta tarjeta.' },
+
+  { n: 6, tab: 'Regresión: código vigente', para: 'Con el código todavía vigente, «Enviar código» manda el mismo, como hacía «Reenviar código vigente».',
+    preparar: 'Un cliente con el proceso abierto y un código enviado hace menos de 60 minutos.',
+    pasos: [
+      P('debe verse', 'El botón se llama «Enviar código». El diálogo dice que se envía el mismo.', `<div class="rounded-lg border border-neutral-300 bg-white p-3"><p class="text-sm font-semibold">Enviar código</p><p class="mt-2 rounded-md bg-neutral-100 px-3 py-2 text-[13px]">Se envía el mismo código de las 9:50 a. m. · vence a las 10:50 a. m.</p></div>`),
+      P('debe verse', 'El aviso dice que es el mismo código.', aviso('verde', 'Código reenviado por SMS a las 10:00 a. m. Es el mismo código de las 9:50 a. m.')),
+      P('debe verse', 'En un cliente que está restableciendo la contraseña no aparece «Enviar código».', recuadro('', 'Restablecer contraseña', 'Sin botón de enviar código: el cliente tiene correo y llamada.', '')),
+    ],
+    pasa: ['El código que llega es el mismo que ya tenía el cliente.', 'La fila de «Gestión de soporte» dice «Enviado».'],
+    falla: ['Con el código vigente se genera uno nuevo.', 'Sale el botón en restablecer contraseña.'] },
+
+  { n: 7, tab: 'Sin permiso', para: 'Quien solo consulta ve el problema, pero no los botones.',
+    preparar: 'Entrar con un usuario de rol 21 (solo consulta) y abrir el mismo cliente bloqueado.',
+    pasos: [
+      P('debe verse', 'El recuadro rosa no tiene botones, y «Qué hacer» remite a soporte nivel 2.', recuadro('rosa', 'El SMS no le llega: su celular está bloqueado por Infobip', `Infobip tiene el ${CEL} en su lista de bloqueo desde el 27-nov 7:30 p. m. Mientras tanto la app le da el código por llamada. Pídele a soporte nivel 2 que levante el bloqueo de Infobip.`, '')),
+    ],
+    pasa: ['No se ven «Levantar bloqueo de Infobip» ni «Enviar código» en ninguna parte de la ficha.'],
+    falla: ['Aparece cualquiera de los dos botones.'] },
+];
+
+function pintarTabs(activo) {
+  document.getElementById('tabs').innerHTML = CASOS.map((c) => `<button class="tab ${c.n === activo ? 'on' : ''}" data-n="${c.n}">${c.n}. ${c.tab}</button>`).join('');
+  document.querySelectorAll('#tabs .tab').forEach((b) => b.addEventListener('click', () => pintar(Number(b.dataset.n))));
+}
+
+function pintar(n) {
+  const c = CASOS.find((x) => x.n === n);
+  pintarTabs(n);
+  const cls = { 'toca': 'c-toca', 'debe verse': 'c-ver', 'error esperado': 'c-error' };
+  document.getElementById('caso').innerHTML = `
+    <div class="caja"><p class="text-sm"><span class="font-semibold">Caso ${c.n}.</span> ${c.para}</p><p class="mt-2 text-sm"><span class="font-semibold">Preparar:</span> ${c.preparar}</p></div>
+    <div class="mt-4 flex gap-3 overflow-x-auto pb-2">${c.pasos.map((p, i) => `${i ? `<div class="flex items-center text-neutral-400">${ic('arrow-right', 'h-5 w-5')}</div>` : ''}<div class="pantalla"><p class="mb-2"><span class="paso-chip ${cls[p.chip]}">${p.chip}</span></p><div>${p.html}</div><p class="mt-3 text-[13px] text-neutral-600">${p.pie}</p></div>`).join('')}</div>
+    ${c.extra ? `<div class="caja mt-4">${c.extra}</div>` : ''}
+    <div class="mt-4 grid gap-3 md:grid-cols-2">
+      <div class="caja pasa"><p class="font-semibold text-emerald-700">Pasa si</p><ul class="mt-1 list-disc space-y-1 pl-5 text-sm">${c.pasa.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+      <div class="caja falla"><p class="font-semibold text-pink-700">Falla si</p><ul class="mt-1 list-disc space-y-1 pl-5 text-sm">${c.falla.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+    </div>
+    ${c.noEs ? `<div class="caja ojo mt-3"><p class="font-semibold">No es error</p><p class="mt-1 text-sm">${c.noEs}</p></div>` : ''}
+    <div class="caja mt-3 text-sm"><p class="font-semibold">Cómo reportar</p><p class="mt-1">Comentario en AQ-131: «Caso ${c.n}: pasa» o «Caso ${c.n}: falla», con la captura del paso que no coincide${c.n === 2 ? ', los segundos que tardó y la respuesta cruda de Infobip' : ''}. Antes de reportar un error, revisar <code>qa.md</code> §7.</p></div>`;
+  if (window.lucide) lucide.createIcons();
+}
+pintar(1);
+</script>
+</body>
+</html>
