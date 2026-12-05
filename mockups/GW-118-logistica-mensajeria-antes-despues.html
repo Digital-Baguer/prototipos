@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GW-118 · Antes y después · Consulta de ventas: Logística de la mensajería interna</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .scr { width: 560px; flex: none; border: 1px solid #d4d4d4; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .scr.wide { width: 880px; }
+  .scr .bar { background: #f5f5f5; border-bottom: 1px solid #e5e5e5; padding: 6px 10px; font-size: 11px; color: #737373; display: flex; gap: 6px; align-items: center; }
+  .scr .dot { width: 8px; height: 8px; border-radius: 999px; background: #d4d4d4; }
+  .scr .body { padding: 14px; font-size: 12px; color: #374151; min-height: 250px; }
+  .arrow { flex: none; align-self: center; font-size: 28px; color: #a3a3a3; padding: 0 4px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .t-igual { background: #f5f5f5; color: #525252; }
+  .t-pasa { background: #e0f2fe; color: #075985; }
+  .t-queda { background: #fee2e2; color: #b91c1c; }
+  .t-cambia { background: #16a34a; color: #fff; }
+  .row-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; }
+  .sel button { border: 1px solid #d4d4d4; padding: 6px 12px; border-radius: 999px; font-size: 13px; background: #fff; }
+  .sel button.on { background: #111; color: #fff; border-color: #111; }
+  .hl { outline: 3px solid #16a34a; outline-offset: 2px; border-radius: 6px; }
+  .bad { outline: 3px solid #dc2626; outline-offset: 2px; border-radius: 6px; }
+  .fsel { border: 1px solid #e5e7eb; border-radius: 6px; padding: 5px 8px; font-size: 11px; color: #374151; background: #fff; white-space: nowrap; }
+  .fsel.act { border-color: #111; font-weight: 600; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+  th { font-size: 10px; letter-spacing: .04em; text-transform: uppercase; color: #6b7280; font-weight: 500; text-align: left; padding: 6px 6px; }
+  td { padding: 8px 6px; vertical-align: top; border-top: 1px solid #f3f4f6; }
+  .sub { color: #9ca3af; font-size: 10px; }
+</style>
+</head>
+<body class="bg-neutral-100 text-neutral-900">
+
+<header class="bg-white border-b px-6 py-4">
+  <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <h1 class="text-xl font-bold">GW-118 · Consulta de ventas: los pedidos que entrega la mensajería interna salen como Entregado</h1>
+    <span class="text-sm text-neutral-500">Fix · get-web <code>fix/GW-118-logistica-mensajeria-interna</code> @ <code>69876</code> · Jira GW-258</span>
+  </div>
+  <p class="text-sm text-neutral-600 mt-1">
+    Caso real: carrito <b>#200001</b>, pedido <b>#700001</b> de Stirpe, enviado por mensajería interna. El mensajero lo entregó el <b>jueves 3-dic a las 10:51</b> y Gestión de entregas lo muestra «Entregada», pero Consulta de ventas lo muestra con Logística «Pendiente» (pantallazos del 5-dic).
+    Los datos de los casos «Coordinadora entregado» y de #200001 son reales; el caso «Mensajería interna en camino» es de ejemplo.
+  </p>
+</header>
+
+<main class="px-6 py-5 space-y-5">
+  <section class="bg-white rounded-xl p-4 space-y-3">
+    <div class="sel flex flex-wrap items-center gap-2" id="sel-caso">
+      <span class="text-sm font-semibold mr-2">Lo que hace quien consulta:</span>
+      <button data-c="buscar" class="on">Busca el pedido 700001</button>
+      <button data-c="entregado">Filtra Logística: Entregado + Mensajería interna</button>
+      <button data-c="pendiente">Filtra Logística: Pendiente</button>
+      <button data-c="coordinadora">Busca un pedido de Coordinadora entregado</button>
+      <button data-c="enruta">Busca uno de mensajería interna en camino</button>
+      <button data-c="diciembre">Busca «entregados en diciembre» por fecha</button>
+    </div>
+    <p id="resumen" class="text-sm text-neutral-700"></p>
+  </section>
+
+  <section class="space-y-2">
+    <h2 class="font-semibold">Hoy en producción</h2>
+    <div id="fila-hoy" class="row-scroll"></div>
+  </section>
+
+  <section class="space-y-2">
+    <h2 class="font-semibold">Con el ajuste</h2>
+    <div id="fila-ajuste" class="row-scroll"></div>
+  </section>
+
+  <section class="bg-white rounded-xl p-4 text-sm space-y-2">
+    <p><b>La regla nueva:</b> un pedido está «Entregado» si lo marcó entregado la transportadora (Coordinadora o Servientrega) <b>o</b> si el mensajero de la tienda registró la entrega en Gestión de entregas. Un pedido entregado nunca sale como «Pendiente» ni «En ruta».</p>
+    <p><b>Alcance:</b> todos los pedidos de mensajería interna ya entregados pasan de «Pendiente» a «Entregado» en Consulta de ventas, de cualquier fecha. El filtro «Entregado» de Mis ventas (asesor) también los trae ahora. La cifra exacta de pedidos afectados queda por medir: el 5-dic la conexión a la base de producción estaba caída.</p>
+    <p><b>Lo que no cambia:</b> el rango de fechas sigue filtrando por la fecha en que se creó el carrito, no por la fecha de entrega. Un pedido de un carrito de noviembre entregado en diciembre sigue saliendo solo si el rango incluye noviembre.</p>
+  </section>
+</main>
+
+<script>
+const BADGE = {
+  Pagado: 'bg-emerald-100 text-emerald-700',
+  Pendiente: 'bg-gray-100 text-gray-600',
+  'En ruta': 'bg-violet-100 text-violet-700',
+  Entregado: 'bg-emerald-100 text-emerald-700',
+};
+
+const PED = {
+  mensajeria: { carrito: '#200001', cFecha: '2 de dic', tienda: 'stirpe', asesor: 'Asesor A', cliente: 'Cliente A', doc: '1.000.000.001', pedido: '#700001', pFecha: '3 de dic', factura: '100001', fFecha: '3 de dic', serie: 'G315', mens: 'Mensajería interna', total: '$ 299.900' },
+  coord: { carrito: '#200002', cFecha: '29 de nov', tienda: 'stirpe', asesor: 'Asesor B', cliente: 'Cliente B', doc: '1.000.000.002', pedido: '#700002', pFecha: '29 de nov', factura: '100002', fFecha: '30 de nov', serie: 'G315', mens: 'Coordinadora', total: '$ 401.132' },
+  enruta: { carrito: '#283010', cFecha: '4 de dic', tienda: 'stirpe', asesor: 'Asesor de ejemplo', cliente: 'Cliente de ejemplo', doc: '1.000.000.000', pedido: '#746900', pFecha: '4 de dic', factura: '100150', fFecha: '4 de dic', serie: 'G315', mens: 'Mensajería interna', total: '$ 189.900' },
+};
+const MENSAJERO = 'Mensajero de la tienda';
+
+function frame(url, inner) {
+  const wide = inner.includes("<table");
+  return `<div class="scr ${wide ? "wide" : ""}"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="ml-2">${url}</span></div><div class="body">${inner}</div></div>`;
+}
+
+function filtros({ fd = '25/11/2026', fh = '05/12/2026', log = 'Logística: todos', mens = 'Mensajería: todas', busq = '', marca = '' }) {
+  const act = k => (marca.includes(k) ? 'act ' + (marca.includes('!' + k) ? '' : '') : '');
+  return `
+    <div class="text-base font-bold text-gray-900">Gestión de Ventas</div>
+    <div class="flex gap-4 border-b border-gray-200 mt-2 mb-3 text-xs"><span class="text-gray-500 pb-1">Dashboard</span><span class="pb-1 border-b-2 border-gray-900 font-semibold">Consulta de ventas</span><span class="text-gray-500 pb-1">Histórico</span></div>
+    <div class="border border-gray-200 rounded-lg p-3 space-y-2">
+      <div class="flex items-center gap-2 text-[11px]"><span class="text-gray-500">Período:</span>
+        <span class="fsel">Quincena actual</span><span class="fsel">Quincena anterior</span><span class="fsel">Hoy</span>
+        <span class="fsel" style="background:#111;color:#fff;border-color:#111">Personalizado</span>
+        <span class="fsel ${act('fecha')}">${fd}</span><span class="text-gray-400">→</span><span class="fsel ${act('fecha')}">${fh}</span></div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="fsel">Todas las tiendas</span><span class="fsel">Todos los asesores</span><span class="fsel">Pago: todos</span>
+        <span class="fsel ${act('log')}">${log}</span><span class="fsel">Facturación: todas</span>
+        <span class="fsel ${act('mens')}">${mens}</span>
+        <span class="fsel ${act('busq')}" style="min-width:110px;color:${busq ? '#111' : '#9ca3af'}">${busq || 'Buscar cliente, #carrito…'}</span>
+        <span class="fsel" style="background:#111;color:#fff;border-color:#111">Buscar</span>
+      </div>
+    </div>`;
+}
+
+function fila(p, log, cls = '') {
+  return `<tr>
+    <td><div class="text-blue-600 font-medium">${p.carrito}</div><div class="sub">${p.cFecha}</div></td>
+    <td><div>${p.tienda}</div><div class="sub">${p.asesor}</div></td>
+    <td><div>${p.cliente}</div><div class="sub">${p.doc}</div></td>
+    <td><div>${p.pedido}</div><div class="sub">${p.pFecha}</div></td>
+    <td><div>${p.factura}</div><div class="sub">${p.fFecha} <span class="bg-sky-100 text-sky-700 px-1 rounded">${p.serie}</span></div></td>
+    <td><span class="badge ${BADGE.Pagado}">Pagado</span></td>
+    <td><span class="badge ${BADGE[log]} ${cls}">${log}</span></td>
+    <td>${p.mens}</td>
+    <td class="font-semibold text-right whitespace-nowrap">${p.total}</td>
+  </tr>`;
+}
+
+function tabla(filas) {
+  const body = filas.length ? filas.join('') : `<tr><td colspan="9" class="text-center text-gray-400 py-10">No hay ventas para los filtros seleccionados.</td></tr>`;
+  return `<div class="border border-gray-200 rounded-lg overflow-hidden"><table class="w-full">
+    <thead class="bg-gray-50"><tr><th>Carrito</th><th>Tienda / Asesor</th><th>Cliente</th><th>Pedido</th><th>Factura</th><th>Pago</th><th>Logística</th><th>Mensajería</th><th class="text-right">Total</th></tr></thead>
+    <tbody>${body}</tbody></table></div>`;
+}
+
+function detalleEntrega() {
+  const pasos = [['Creada', 'mié 2-dic · 18:02'], ['Asignada', 'jue 3-dic · 10:01'], ['Recogida', 'jue 3-dic · 10:01'], ['En ruta', 'jue 3-dic · 10:20'], ['Entregada', 'jue 3-dic · 10:51']];
+  return `
+    <div class="flex items-center justify-between"><div class="text-sm font-bold text-gray-900">Detalle de Entrega #200001</div><span class="text-gray-400">✕</span></div>
+    <div class="flex gap-1.5 mt-2"><span class="fsel">Stirpe</span><span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Entregada</span><span class="fsel">$ Contra entrega</span></div>
+    <div class="grid grid-cols-3 gap-2 mt-3 text-[11px]">
+      <div class="border rounded-md p-2"><div class="sub uppercase">Programación</div><div class="font-semibold">3-dic-2026</div><div>11 am - 12 pm</div></div>
+      <div class="border rounded-md p-2"><div class="sub uppercase">Mensajero</div><div class="font-semibold">${MENSAJERO}</div></div>
+      <div class="border rounded-md p-2"><div class="sub uppercase">Pedido / Factura</div><div class="font-semibold">#PED-700001</div><div>Fact. #100001</div></div>
+    </div>
+    <div class="flex justify-between mt-4 border rounded-md p-3">
+      ${pasos.map(([n, f], i) => `<div class="text-center text-[10px]"><div class="mx-auto w-4 h-4 rounded-full ${i === 4 ? 'bg-emerald-600' : 'bg-gray-800'}"></div><div class="font-semibold mt-1 ${i === 4 ? 'text-emerald-700' : ''}">${n}</div><div class="sub">${f}</div></div>`).join('')}
+    </div>`;
+}
+
+const URL_CV = 'appget.co/venta-asistida/gestion-ventas';
+const URL_GE = 'appget.co/venta-asistida/entregas';
+
+const CASOS = {
+  buscar: {
+    resumen: 'El pedido #700001 se entregó el 3-dic por mensajero de la tienda. Hoy Consulta de ventas lo sigue mostrando «Pendiente», distinto de lo que dice Gestión de entregas; con el ajuste las dos pantallas dicen lo mismo.',
+    hoy: [
+      [URL_CV, filtros({ busq: '700001', marca: 'busq' }), '1', 'igual', 'Busca el pedido en Consulta de ventas.'],
+      [URL_CV, tabla([fila(PED.mensajeria, 'Pendiente', 'bad')]), '2', 'queda', 'Logística dice «Pendiente» aunque ya se entregó.'],
+      [URL_GE, detalleEntrega(), '3', 'igual', 'En Gestión de entregas el mismo pedido sale «Entregada» a las 10:51.'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ busq: '700001', marca: 'busq' }), '1', 'igual', 'La misma búsqueda.'],
+      [URL_CV, tabla([fila(PED.mensajeria, 'Entregado', 'hl')]), '2', 'cambia', 'Logística dice «Entregado».'],
+      [URL_GE, detalleEntrega(), '3', 'igual', 'Gestión de entregas no cambia; ahora coincide con Consulta de ventas.'],
+    ],
+  },
+  entregado: {
+    resumen: 'Quien quiere ver lo que la mensajería interna ya entregó filtra por Logística «Entregado» y Mensajería «Mensajería interna». Hoy la tabla sale vacía en cualquier rango; con el ajuste salen esos pedidos.',
+    hoy: [
+      [URL_CV, filtros({ log: 'Entregado', mens: 'Mensajería interna', marca: 'log mens' }), '1', 'igual', 'Filtra Logística: Entregado y Mensajería interna.'],
+      [URL_CV, tabla([]), '2', 'queda', 'No sale ningún pedido, en ningún mes.'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ log: 'Entregado', mens: 'Mensajería interna', marca: 'log mens' }), '1', 'igual', 'Los mismos filtros.'],
+      [URL_CV, tabla([fila(PED.mensajeria, 'Entregado', 'hl')]), '2', 'cambia', 'Salen los pedidos que el mensajero ya entregó, entre ellos el #700001.'],
+    ],
+  },
+  pendiente: {
+    resumen: 'Quien busca lo que falta por despachar filtra Logística «Pendiente». Hoy en esa lista se cuelan pedidos que la mensajería interna ya entregó; con el ajuste ya no aparecen.',
+    hoy: [
+      [URL_CV, filtros({ log: 'Pendiente', marca: 'log' }), '1', 'igual', 'Filtra Logística: Pendiente.'],
+      [URL_CV, tabla([fila(PED.mensajeria, 'Pendiente', 'bad')]), '2', 'queda', 'El #700001 aparece como pendiente aunque se entregó el 3-dic.'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ log: 'Pendiente', marca: 'log' }), '1', 'igual', 'El mismo filtro.'],
+      [URL_CV, tabla([]), '2', 'cambia', 'El #700001 ya no está en pendientes. Si no queda ninguno, la tabla dice que no hay ventas.'],
+    ],
+  },
+  coordinadora: {
+    resumen: 'Los pedidos de Coordinadora y Servientrega ya salían bien, porque la transportadora marca la entrega en el pedido. El ajuste no los toca.',
+    hoy: [
+      [URL_CV, filtros({ busq: '700002', marca: 'busq' }), '1', 'igual', 'Busca el pedido #700002 de Coordinadora.'],
+      [URL_CV, tabla([fila(PED.coord, 'Entregado')]), '2', 'pasa', 'Sale «Entregado».'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ busq: '700002', marca: 'busq' }), '1', 'igual', 'La misma búsqueda.'],
+      [URL_CV, tabla([fila(PED.coord, 'Entregado')]), '2', 'igual', 'Sigue «Entregado».'],
+    ],
+  },
+  enruta: {
+    resumen: 'Un pedido de mensajería interna que el mensajero ya recogió y lleva en camino sale «En ruta» hoy y sigue igual con el ajuste. Pasa a «Entregado» cuando el mensajero registra la entrega.',
+    hoy: [
+      [URL_CV, filtros({ busq: '746900', marca: 'busq' }), '1', 'igual', 'Busca un pedido en camino (ejemplo).'],
+      [URL_CV, tabla([fila(PED.enruta, 'En ruta')]), '2', 'pasa', 'Sale «En ruta».'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ busq: '746900', marca: 'busq' }), '1', 'igual', 'La misma búsqueda.'],
+      [URL_CV, tabla([fila(PED.enruta, 'En ruta')]), '2', 'igual', 'Sigue «En ruta».'],
+    ],
+  },
+  diciembre: {
+    resumen: 'El rango de fechas filtra por el día en que se creó el carrito, no por el día de la entrega. Con el ajuste los pedidos de mensajería interna de diciembre ya salen como entregados, pero un carrito de noviembre entregado en diciembre solo aparece si el rango incluye noviembre.',
+    hoy: [
+      [URL_CV, filtros({ fd: '01/12/2026', log: 'Entregado', marca: 'fecha log' }), '1', 'igual', 'Rango 1 al 5 de diciembre, Logística: Entregado.'],
+      [URL_CV, tabla([]), '2', 'queda', 'No salen los entregados por mensajero; los de Coordinadora salen solo si el carrito se creó en diciembre y ya llegaron.'],
+    ],
+    ajuste: [
+      [URL_CV, filtros({ fd: '01/12/2026', log: 'Entregado', marca: 'fecha log' }), '1', 'igual', 'El mismo rango y filtro.'],
+      [URL_CV, tabla([fila(PED.mensajeria, 'Entregado', 'hl')]), '2', 'cambia', 'Salen los de mensajería interna con carrito de diciembre ya entregados.'],
+      [URL_CV, `<div class="text-sm text-gray-700 space-y-2"><p class="font-semibold">Lo que sigue igual</p><p>El rango mira la fecha de creación del carrito. Un pedido de un carrito del 28-nov entregado el 2-dic no aparece con el rango 1 al 5 de diciembre.</p><p class="text-gray-500">Filtrar por fecha de entrega es otro requerimiento.</p></div>`, '3', 'igual', 'El criterio de fechas no cambia.'],
+    ],
+  },
+};
+
+const TAGS = { igual: ['t-igual', 'igual'], pasa: ['t-pasa', 'pasa'], queda: ['t-queda', 'se queda aquí'], cambia: ['t-cambia', 'cambia con el ajuste'] };
+
+function pinta(id, pantallas) {
+  document.getElementById(id).innerHTML = pantallas.map(([url, inner, n, tag, txt], i) => `
+    ${i ? '<div class="arrow">→</div>' : ''}
+    <div class="flex-none space-y-2">
+      ${frame(url, inner)}
+      <div class="text-sm" style="width:${inner.includes("<table") ? 880 : 560}px"><b>${n}.</b> <span class="tag ${TAGS[tag][0]}">${TAGS[tag][1]}</span> ${txt}</div>
+    </div>`).join('');
+}
+
+function render(c) {
+  const caso = CASOS[c];
+  document.getElementById('resumen').textContent = caso.resumen;
+  pinta('fila-hoy', caso.hoy);
+  pinta('fila-ajuste', caso.ajuste);
+  document.querySelectorAll('#sel-caso button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+}
+
+document.querySelectorAll('#sel-caso button').forEach(b => b.addEventListener('click', () => render(b.dataset.c)));
+render('buscar');
+</script>
+</body>
+</html>
