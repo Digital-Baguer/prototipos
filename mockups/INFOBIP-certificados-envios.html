@@ -48,9 +48,7 @@ html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
     <button class="mk-btn" data-esc="error">8 · Servicio sin respuesta</button>
     <button class="mk-btn" data-esc="confirmar">9 · Generar certificado</button>
     <button class="mk-btn" data-esc="certificado">10 · Certificado listo</button>
-    <button class="mk-btn" data-esc="nit">11 · Por cédula: datos de contacto</button>
-    <button class="mk-btn" data-esc="nitres">12 · Por cédula: envíos encontrados</button>
-    <button class="mk-btn" data-esc="nitvacio">13 · Cédula sin datos</button>
+    <button class="mk-btn" data-esc="nit">11 · Por cédula o NIT (después)</button>
   </div>
   <p id="nota" class="text-neutral-600"></p>
 </div>
@@ -113,34 +111,8 @@ const ENVIOS_MAIL=[
  {id:13,c:'mail',fecha:'14/06/2026',hora:'18:22:05',cuenta:'Baguer- Porcuotas',de:'contacto@transactional.quac.co',para:'m.ruiz.ejemplo@gmail.com',asunto:'Código de verificación para restablecer contraseña',est:'Undeliverable',razon:'UNDELIVERABLE_REJECTED_OPERATOR',fin:'14/06/2026 18:22:06',aperturas:0,mid:'k2p0fq81rbn7xx3tq4sd'},
 ];
 
-/* Datos de contacto de una cédula: vigentes y anteriores, con fuente y fechas (inventados) */
-const CLIENTE={nombre:'Martha Lucía Ruiz Gómez',cc:'1098765432'};
-const CONTACTOS=[
- {t:'cel',v:'573105550142',vig:true,fuente:'CRM Baguer (dato vigente)',desde:'2026-05-12',hasta:'',nota:'Lo cambió en el Portal Actualización de datos'},
- {t:'cel',v:'573002228810',vig:false,fuente:'Historial del CRM Baguer (por confirmar)',desde:'2024-02-03',hasta:'2026-05-12',nota:'Reemplazado por el 310 555 0142'},
- {t:'cel',v:'573157770031',vig:false,fuente:'App QUAC · celular de la cuenta',desde:'2025-09-20',hasta:'2026-01-15',nota:'Celular registrado en la app, luego cambiado'},
- {t:'mail',v:'m.ruiz.ejemplo@gmail.com',vig:true,fuente:'CRM Baguer (dato vigente)',desde:'2024-03-08',hasta:'',nota:''},
- {t:'mail',v:'martha.ruiz@empresa-ejemplo.co',vig:false,fuente:'Portal Actualización de datos',desde:'',hasta:'2024-03-08',nota:'Sin fecha de alta: el registro de cambios no la guarda'},
-];
-const asociadoEnRango=c=>(!c.desde||c.desde<=S.hasta)&&(!c.hasta||c.hasta>=S.desde);
-const contactoDe=v=>CONTACTOS.find(c=>c.v===v);
-const ENVIOS_NIT=[
- ...ENVIOS_CEL.map(x=>({...x,id:x.id+100})),
- {id:201,c:'sms',fecha:'04/06/2026',hora:'11:05:47',cuenta:'Grupo Baguer',de:'890191',para:'573002228810',campana:'Broadcast_SMS_Cartera_Mora_junio_04_2026',txt:'BAGUER Notifica mora en su obligacion y sera reportado a DATACREDITO-CIFIN. Cancele antes de 20 dias y evite reportes ART.12 LEY1266/2008. Inf bit.ly/Stcupo',est:'Delivered',razon:'DELIVERED_TO_HANDSET',fin:'04/06/2026 11:05:50',red:'Tigo (Colombia Movil)',mid:'292061314399012244',partes:2},
- ...ENVIOS_MAIL.map(x=>({...x,id:x.id+100})),
-].sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora));
-const fmtISO=d=>d?fmtF(d):'';
-function datoTxt(v){return v.includes('@')?v:celTxt(v);}
-function vigenciaEnvio(x){
-  const c=contactoDe(x.para); if(!c) return '';
-  const [d,m,y]=x.fecha.split('/'); const f=`${y}-${m}-${d}`;
-  if(c.hasta&&f>c.hasta) return chip('rosa',`Ya no era su ${c.t==='cel'?'celular':'correo'} · cambió el ${fmtF(c.hasta)}`,'circle-alert');
-  if(c.desde&&f<c.desde) return chip('rosa',`Aún no era su ${c.t==='cel'?'celular':'correo'} · asociado desde ${fmtF(c.desde)}`,'circle-alert');
-  return chip('verde',`Era su ${c.t==='cel'?'celular':'correo'} en esa fecha`);
-}
-
 /* ---------- Estado de la maqueta ---------- */
-const S={nitSel:new Set(),esc:'inicio',tipo:'cel',valor:'',desde:'2026-06-01',hasta:'2026-06-15',fase:'form',pest:'todos',sel:new Set(),detalle:null,modal:null,origen:'servicio'};
+const S={esc:'inicio',tipo:'cel',valor:'',desde:'2026-06-01',hasta:'2026-06-15',fase:'form',pest:'todos',sel:new Set(),detalle:null,modal:null,origen:'servicio'};
 const NOTAS={
  inicio:'Al entrar no se busca nada. El rango arranca con los últimos 15 días. NIT queda visible pero apagado hasta la fase siguiente.',
  celular:'Por celular salen SMS y WhatsApp. Del SMS se ve el texto completo; de WhatsApp el archivo trae solo el nombre de la plantilla. Por defecto quedan marcados solo los envíos entregados.',
@@ -152,9 +124,7 @@ const NOTAS={
  error:'El servicio de búsqueda no respondió. Se puede reintentar; no se muestra un resultado parcial.',
  confirmar:'El certificado va por canal, como la plantilla de Infobip. Si hay SMS y WhatsApp marcados, salen dos certificados.',
  certificado:'Vista del PDF con la plantilla «Modificable Infobip Jun26»: mismo encabezado, tabla To · Sent at · Status · Text, firma y pie.',
- nit:'La cédula trae todos los celulares y correos que ha tenido la persona, con su fuente y sus fechas. Quedan marcados los que estaban asociados en algún día del rango; los demás se pueden marcar a mano.',
- nitres:'Los envíos de todos los datos marcados salen en una tabla con la columna «Enviado a». Si el envío salió a un dato que en esa fecha ya no era del cliente, se marca en rosa: es el caso «ese número no es mío».',
- nitvacio:'La cédula existe en el servicio de clientes pero no tiene celulares ni correos registrados, o no existe.',
+ nit:'Fase siguiente: la cédula o NIT trae del servicio de clientes los celulares y correos registrados, y se elige cuáles buscar.',
 };
 
 function escena(e){
@@ -170,12 +140,10 @@ function escena(e){
   if(e==='error') S.fase='error';
   if(e==='confirmar'){Object.assign(S,{tipo:'cel',valor:'3105550142',fase:'res',modal:'confirmar'});marcarEntregados();}
   if(e==='certificado'){Object.assign(S,{tipo:'cel',valor:'3105550142',fase:'res',modal:'cert'});marcarEntregados();}
-  if(e==='nit'){Object.assign(S,{tipo:'nit',valor:'1098765432',fase:'nit',desde:'2026-06-01',hasta:'2026-06-15'});S.nitSel=new Set(CONTACTOS.filter(asociadoEnRango).map(x=>x.v));}
-  if(e==='nitres'){Object.assign(S,{tipo:'nit',valor:'1098765432',fase:'res',desde:'2026-06-01',hasta:'2026-06-15'});S.nitSel=new Set(['573105550142','573002228810','m.ruiz.ejemplo@gmail.com']);marcarEntregados();}
-  if(e==='nitvacio') Object.assign(S,{tipo:'nit',valor:'1077123456',fase:'nitvacio',desde:'2026-06-01',hasta:'2026-06-15'});
+  if(e==='nit') Object.assign(S,{tipo:'nit',valor:'1098765432',fase:'nit'});
   pintar();
 }
-const lista=()=>S.tipo==='mail'?ENVIOS_MAIL:S.tipo==='nit'?ENVIOS_NIT.filter(x=>S.nitSel.has(x.para)):ENVIOS_CEL;
+const lista=()=>S.tipo==='mail'?ENVIOS_MAIL:ENVIOS_CEL;
 function marcarEntregados(){S.sel=new Set(lista().filter(x=>x.est==='Delivered').map(x=>x.id));}
 
 /* ---------- Reglas de la pantalla ---------- */
@@ -191,7 +159,6 @@ function errorValor(){
   const v=S.valor.trim(); if(!v) return '';
   if(S.tipo==='cel'&&!/^(57)?3\d{9}$/.test(v.replace(/\D/g,''))) return 'Escribe un celular de 10 dígitos que empiece por 3.';
   if(S.tipo==='mail'&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return 'Escribe un correo completo, por ejemplo nombre@dominio.com.';
-  if(S.tipo==='nit'&&!/^\d{5,12}$/.test(v.replace(/[.\-\s]/g,''))) return 'Escribe la cédula o el NIT solo con números, sin dígito de verificación.';
   return '';
 }
 const celTxt=v=>{const d=v.replace(/\D/g,'').replace(/^57/,'');return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:v;};
@@ -206,18 +173,18 @@ function filtros(){
       <div class="inline-flex rounded-md bg-neutral-100 p-1">
         <button class="seg ${S.tipo==='cel'?'on':''}" onclick="cambiaTipo('cel')">${ic('smartphone','h-3.5 w-3.5')}Celular</button>
         <button class="seg ${S.tipo==='mail'?'on':''}" onclick="cambiaTipo('mail')">${ic('mail','h-3.5 w-3.5')}Correo</button>
-        <button class="seg ${S.tipo==='nit'?'on':''}" onclick="cambiaTipo('nit')">${ic('id-card','h-3.5 w-3.5')}Cédula o NIT</button>
+        <button class="seg ${S.tipo==='nit'?'on':''}" ${S.esc==='nit'?'':'disabled title="Llega en la fase siguiente"'} onclick="cambiaTipo('nit')">${ic('id-card','h-3.5 w-3.5')}Cédula o NIT${S.esc==='nit'?'':' <span class="chip chip-gris !px-1.5 !py-0 !text-[10px]">pronto</span>'}</button>
       </div></div>
     <div class="min-w-[260px] flex-1"><label class="lbl">${{cel:'Celular',mail:'Correo',nit:'Cédula o NIT'}[S.tipo]}</label>
       <input id="valor" class="inp w-full ${ev?'err':''}" placeholder="${ph}" value="${S.valor}" oninput="S.valor=this.value;refrescarFiltros()"></div>
     <div><label class="lbl">Enviado desde</label><input type="date" class="inp" value="${S.desde}" onchange="S.desde=this.value;refrescarFiltros()"></div>
     <div><label class="lbl">Enviado hasta</label><input type="date" class="inp ${er?'err':''}" value="${S.hasta}" onchange="S.hasta=this.value;refrescarFiltros()"></div>
-    <button class="btn ${puede&&!(S.tipo==='nit'&&(S.fase==='nit'||S.fase==='res'))&&S.fase!=='res'?'rec':''}" ${puede?'':'disabled'} onclick="buscar()">${ic('search')}Buscar</button>
+    <button class="btn ${puede?'rec':''}" ${puede?'':'disabled'} onclick="buscar()">${ic('search')}Buscar</button>
    </div>
    <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
      ${er?`<span class="flex items-center gap-1.5 text-pink-700">${ic('circle-alert','h-3.5 w-3.5')}${er}</span>`:`<span class="text-neutral-500">${dias()} de 15 días · ${fmtF(S.desde)} a ${fmtF(S.hasta)}</span>`}
      ${ev?`<span class="flex items-center gap-1.5 text-pink-700">${ic('circle-alert','h-3.5 w-3.5')}${ev}</span>`:''}
-     <span class="text-neutral-500">${S.tipo==='cel'?'Busca en SMS y WhatsApp.':S.tipo==='mail'?'Busca en Correo.':'Primero trae los celulares y correos de la cédula; luego buscas en los que marques.'}</span>
+     <span class="text-neutral-500">${S.tipo==='cel'?'Busca en SMS y WhatsApp.':S.tipo==='mail'?'Busca en Correo.':'Busca en los celulares y correos que elijas.'}</span>
    </div></section>`;
 }
 function encabezado(){
@@ -237,40 +204,37 @@ function seguimiento(x){
 }
 function resultados(){
   const L=lista(), cuenta=k=>L.filter(x=>x.c===k).length;
-  const canales=S.tipo==='mail'?['mail']:S.tipo==='nit'?['sms','wa','mail']:['sms','wa'];
+  const canales=S.tipo==='mail'?['mail']:['sms','wa'];
   const ver=S.pest==='todos'?L:L.filter(x=>x.c===S.pest);
   const marcados=L.filter(x=>S.sel.has(x.id));
   const todosVer=ver.length&&ver.every(x=>S.sel.has(x.id));
-  const quien=S.tipo==='mail'?S.valor:S.tipo==='nit'?`${S.nitSel.size} datos de contacto de ${CLIENTE.nombre}`:celTxt(S.valor);
-  const NIT=S.tipo==='nit';
+  const quien=S.tipo==='mail'?S.valor:celTxt(S.valor);
   return `<section class="rounded-xl border border-neutral-200 bg-white">
    <div class="flex flex-wrap items-center justify-between gap-3 px-5 pt-4">
      <div><div class="text-base font-semibold">${L.length} envíos a ${quien}</div>
        <div class="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">${ic(S.origen==='servicio'?'database-zap':'database','h-3.5 w-3.5')}${S.origen==='servicio'?'Traído de los archivos de Infobip y guardado en GET hoy 10:14':'Guardado en GET desde el 2-dic-2026 10:14'}</div></div>
      <span class="text-xs text-neutral-500">${fmtF(S.desde)} a ${fmtF(S.hasta)}</span>
    </div>
-   ${NIT?`<div class="mt-3 flex flex-wrap items-center gap-2 px-5 text-xs"><span class="text-neutral-500">Buscado en:</span>${[...S.nitSel].map(v=>`<span class="chip chip-gris">${ic(v.includes('@')?'mail':'smartphone','h-3 w-3')}${datoTxt(v)}</span>`).join('')}<button class="ml-1 font-medium text-neutral-900 underline underline-offset-2" onclick="S.fase='nit';pintar()">Cambiar datos</button></div>`:''}
    <div class="mt-2 flex border-b border-neutral-200 px-5">
      ${canales.length>1?`<button class="pest ${S.pest==='todos'?'on':''}" onclick="S.pest='todos';pintar()">Todos <span class="chip chip-gris !px-2 !py-0">${L.length}</span></button>`:''}
      ${canales.map(k=>`<button class="pest ${S.pest===k||canales.length===1?'on':''}" onclick="S.pest='${k}';pintar()">${ic(CANAL[k].i)}${CANAL[k].n} <span class="chip chip-gris !px-2 !py-0">${cuenta(k)}</span></button>`).join('')}
    </div>
-   <div class="overflow-x-auto"><table class="w-full text-sm">
+   <table class="w-full text-sm">
     <thead><tr class="border-b border-neutral-200 text-left text-xs text-neutral-500">
       <th class="w-10 py-2.5 pl-5"><input type="checkbox" ${todosVer?'checked':''} onclick="marcarTodos(this.checked)" aria-label="Marcar todos"></th>
       <th class="px-3 py-2.5 font-medium">Enviado</th>${S.pest==='todos'&&canales.length>1?'<th class="px-3 py-2.5 font-medium">Canal</th>':''}
-      ${NIT?'<th class="px-3 py-2.5 font-medium">Enviado a</th>':''}<th class="px-3 py-2.5 font-medium">Quién lo envió</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Asunto':NIT?'Mensaje o asunto':'Mensaje'}</th>
-      <th class="px-3 py-2.5 font-medium">Estado</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Apertura':NIT?'Lectura o apertura':'Lectura'}</th><th class="w-10 pr-5"></th></tr></thead>
+      <th class="px-3 py-2.5 font-medium">Quién lo envió</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Asunto':'Mensaje'}</th>
+      <th class="px-3 py-2.5 font-medium">Estado</th><th class="px-3 py-2.5 font-medium">${S.tipo==='mail'?'Apertura':'Lectura'}</th><th class="w-10 pr-5"></th></tr></thead>
     <tbody>${ver.map(x=>`<tr class="border-b border-neutral-100 align-top last:border-0 ${S.sel.has(x.id)?'bg-emerald-50/40':''}">
       <td class="py-3 pl-5"><input type="checkbox" ${S.sel.has(x.id)?'checked':''} onclick="alterna(${x.id})" aria-label="Incluir en el certificado"></td>
       <td class="nums whitespace-nowrap px-3 py-3"><div class="font-medium">${x.fecha}</div><div class="text-xs text-neutral-500">${x.hora}</div></td>
       ${S.pest==='todos'&&canales.length>1?`<td class="whitespace-nowrap px-3 py-3"><span class="flex items-center gap-1.5 text-neutral-700">${ic(CANAL[x.c].i,'h-3.5 w-3.5 text-neutral-500')}${CANAL[x.c].n}</span></td>`:''}
-      ${NIT?`<td class="px-3 py-3"><div class="nums whitespace-nowrap font-medium">${datoTxt(x.para)}</div><div class="mt-1">${vigenciaEnvio(x)}</div></td>`:''}
       <td class="px-3 py-3"><div class="text-neutral-800">${x.cuenta.replace('Baguer- ','')}</div><div class="nums text-xs text-neutral-500">${x.de}</div></td>
-      <td class="max-w-[420px] px-3 py-3">${mensaje(x)}</td>
+      <td class="max-w-[520px] px-3 py-3">${mensaje(x)}</td>
       <td class="whitespace-nowrap px-3 py-3">${estadoChip(x.est)}</td>
       <td class="whitespace-nowrap px-3 py-3 text-xs">${seguimiento(x)}</td>
       <td class="py-3 pr-5"><button class="rounded p-1 text-neutral-500 hover:bg-neutral-100" title="Ver detalle del envío" onclick="S.detalle=${x.id};pintar()">${ic('panel-right-open')}</button></td></tr>`).join('')}</tbody>
-   </table></div>
+   </table>
    <div class="flex flex-wrap items-center justify-between gap-3 rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-5 py-3">
      <span class="text-sm text-neutral-600">${marcados.length?`${marcados.length} marcados para el certificado · ${resumenCanales(marcados)}`:'Marca los envíos que van en el certificado'}</span>
      <button class="btn ${marcados.length?'rec':''}" ${marcados.length?'':'disabled'} onclick="S.modal='confirmar';pintar()">${ic('file-badge')}Generar certificado</button>
@@ -283,25 +247,16 @@ function cajaEstado(i,t,d,extra=''){
     <div class="mt-3 text-base font-semibold">${t}</div><p class="mx-auto mt-1 max-w-[560px] text-sm text-neutral-500">${d}</p>${extra}</section>`;
 }
 function vistaNit(){
-  const filas=CONTACTOS.map(c=>{const en=asociadoEnRango(c);return `<tr class="border-b border-neutral-100 last:border-0 ${S.nitSel.has(c.v)?'bg-emerald-50/40':''}">
-    <td class="py-3 pl-5"><input type="checkbox" ${S.nitSel.has(c.v)?'checked':''} onclick="alternaDato('${c.v}')" aria-label="Buscar en este dato"></td>
-    <td class="px-3 py-3"><div class="flex items-center gap-2">${ic(c.t==='cel'?'smartphone':'mail','h-4 w-4 text-neutral-500')}<span class="nums font-medium">${datoTxt(c.v)}</span></div>${c.nota?`<div class="mt-0.5 pl-6 text-xs text-neutral-500">${c.nota}</div>`:''}</td>
-    <td class="px-3 py-3">${c.vig?chip('verde','Vigente'):chip('gris','Anterior')}</td>
-    <td class="nums whitespace-nowrap px-3 py-3 text-neutral-700">${c.desde?fmtF(c.desde):'<span class="text-neutral-400">sin fecha</span>'} a ${c.hasta?fmtF(c.hasta):'hoy'}</td>
-    <td class="px-3 py-3 text-neutral-700">${c.fuente}</td>
-    <td class="whitespace-nowrap px-3 py-3 pr-5">${en?chip('negro','Asociado en el rango'):'<span class="text-xs text-neutral-400">No era suyo en el rango</span>'}</td></tr>`;}).join('');
-  const n=S.nitSel.size, nC=CONTACTOS.filter(c=>c.t==='cel'&&S.nitSel.has(c.v)).length, nM=n-nC;
+  const op=[['cel','310 555 0142','Celular principal · actualizado 12-may-2026',true],['cel','300 222 8810','Celular anterior',false],['mail','m.ruiz.ejemplo@gmail.com','Correo principal',true]];
   return `<section class="rounded-xl border border-neutral-200 bg-white">
-    <div class="flex flex-wrap items-start justify-between gap-3 px-5 pt-4"><div><div class="text-base font-semibold">${CLIENTE.nombre} · CC ${CLIENTE.cc}</div>
-      <div class="mt-0.5 text-xs text-neutral-500">Celulares y correos que ha tenido esta cédula, según el servicio de clientes. Marca en cuáles buscar envíos del ${fmtF(S.desde)} al ${fmtF(S.hasta)}.</div></div>
-      <span class="text-xs text-neutral-500">${CONTACTOS.filter(c=>c.t==='cel').length} celulares · ${CONTACTOS.filter(c=>c.t==='mail').length} correos</span></div>
-    <table class="mt-3 w-full text-sm"><thead><tr class="border-y border-neutral-200 text-left text-xs text-neutral-500">
-      <th class="w-10 py-2.5 pl-5"></th><th class="px-3 py-2.5 font-medium">Dato</th><th class="px-3 py-2.5 font-medium">Estado</th><th class="px-3 py-2.5 font-medium">Asociado</th><th class="px-3 py-2.5 font-medium">De dónde sale</th><th class="px-3 py-2.5 pr-5 font-medium">En el rango elegido</th></tr></thead>
-      <tbody>${filas}</tbody></table>
-    <p class="flex gap-2 border-t border-neutral-200 px-5 py-2.5 text-xs text-neutral-500">${ic('info','h-3.5 w-3.5 shrink-0')}Lo que hoy guarda GET: el celular anterior desde septiembre de 2026 y el correo nuevo desde mayo de 2024. Lo anterior a eso depende del historial del CRM Baguer; un dato puede no aparecer o salir sin fecha de alta.</p>
+    <div class="px-5 pt-4"><div class="text-base font-semibold">Martha Lucía Ruiz Gómez · CC 1098765432</div>
+    <div class="mt-0.5 text-xs text-neutral-500">Datos de contacto registrados en el servicio de clientes. Elige en cuáles buscar.</div></div>
+    <ul class="mt-3 divide-y divide-neutral-100 border-t border-neutral-200">${op.map(o=>`<li class="flex items-center gap-3 px-5 py-3 text-sm">
+      <input type="checkbox" ${o[3]?'checked':''}>${ic(o[0]==='cel'?'smartphone':'mail','h-4 w-4 text-neutral-500')}
+      <span class="nums font-medium">${o[1]}</span><span class="text-neutral-500">${o[2]}</span></li>`).join('')}</ul>
     <div class="flex items-center justify-between rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-5 py-3">
-      <span class="text-sm text-neutral-600">${n?`${n} marcados · ${nC} ${nC===1?'celular':'celulares'} (SMS y WhatsApp) y ${nM} ${nM===1?'correo':'correos'}`:'Marca al menos un dato'}</span>
-      <button class="btn ${n?'rec':''}" ${n?'':'disabled'} onclick="buscarNit()">${ic('search')}Buscar envíos</button></div></section>`;
+      <span class="text-sm text-neutral-600">2 de 3 marcados · el resultado sale en una sola tabla, como en las escenas 2 y 3</span>
+      <button class="btn rec">${ic('search')}Buscar en los marcados</button></div></section>`;
 }
 function vistaPrincipal(){
   let cuerpo='';
@@ -317,7 +272,6 @@ function vistaPrincipal(){
   else if(S.fase==='sinarchivos') cuerpo=cajaEstado('archive-x','No hay archivos de Infobip para ese periodo',`Hoy están cargados los envíos desde el 1-ene-2024. Los de ${S.desde.slice(0,4)} todavía no se han convertido, así que no se puede saber si hubo envíos. Esto no significa que no se haya enviado nada.`,`<div class="mt-4 text-xs text-neutral-500">Periodos disponibles: ${chip('gris','ene-2024 a nov-2026')}</div>`);
   else if(S.fase==='error') cuerpo=cajaEstado('cloud-off','No se pudo consultar el servicio de búsqueda','El servicio que busca en los archivos de Infobip no respondió en 30 segundos. No se guardó nada; puedes intentar de nuevo.',`<button class="btn mt-5" onclick="buscar()">${ic('rotate-cw')}Intentar de nuevo</button>`);
   else if(S.fase==='nit') cuerpo=vistaNit();
-  else if(S.fase==='nitvacio') cuerpo=cajaEstado('user-x','Esta cédula no tiene datos de contacto',`El servicio de clientes no tiene celulares ni correos para la cédula ${S.valor}. Revisa el número o busca directo por celular o correo.`);
   else cuerpo=cajaEstado('search','Escribe un celular o un correo','Elige el rango de envío (máximo 15 días) y pulsa Buscar. Se muestran los mensajes que salieron por Infobip con su estado de entrega.');
   return `<div class="flex flex-col gap-5 px-8 py-6">${encabezado()}${filtros()}${cuerpo}</div>`;
 }
@@ -325,7 +279,7 @@ function vistaPrincipal(){
 /* ---------- Capas: detalle, confirmar, certificado ---------- */
 function filaDet(a,b){return `<div class="flex justify-between gap-6 border-b border-neutral-100 py-2 text-sm last:border-0"><dt class="shrink-0 text-neutral-500">${a}</dt><dd class="nums break-all text-right text-neutral-900">${b||'—'}</dd></div>`;}
 function capaDetalle(){
-  const x=[...ENVIOS_CEL,...ENVIOS_MAIL,...ENVIOS_NIT].find(y=>y.id===S.detalle);
+  const x=[...ENVIOS_CEL,...ENVIOS_MAIL].find(y=>y.id===S.detalle);
   const f=[['Canal',CANAL[x.c].n],['Cuenta de Infobip',x.cuenta],['Remitente',x.de],['Destinatario',x.para],['Enviado',x.fecha+' '+x.hora],['Estado',ESTADO[x.est][1]],['Motivo que reporta Infobip',x.razon],['Cerrado por Infobip',x.fin]];
   if(x.c==='sms') f.push(['Campaña',x.campana],['Operador',x.red],['Partes del mensaje',x.partes]);
   if(x.c==='wa') f.push(['Plantilla',x.plantilla],['Leído',x.visto],['Operador',x.red]);
@@ -337,29 +291,25 @@ function capaDetalle(){
       <button class="rounded p-1 hover:bg-neutral-100" onclick="S.detalle=null;pintar()">${ic('x')}</button></div>
     <div class="overflow-y-auto px-5 py-3">${x.c==='sms'?`<div class="mb-3 rounded-lg bg-neutral-50 p-3 text-sm">${x.txt}</div>`:''}<dl>${f.map(r=>filaDet(r[0],r[1])).join('')}</dl></div></aside>`;
 }
-const grupos=m=>{const g={};m.forEach(x=>(g[x.c+'|'+x.para]=g[x.c+'|'+x.para]||[]).push(x));return g;};
 function capaConfirmar(){
-  const m=lista().filter(x=>S.sel.has(x.id)); const g=grupos(m);
+  const m=lista().filter(x=>S.sel.has(x.id)); const g={};m.forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
   const noEnt=m.filter(x=>x.est!=='Delivered').length;
-  const quien=S.tipo==='mail'?S.valor:S.tipo==='nit'?`${CLIENTE.nombre} (CC ${CLIENTE.cc})`:'+57 '+celTxt(S.valor);
-  const ajenos=S.tipo==='nit'?m.filter(x=>vigenciaEnvio(x).includes('chip-rosa')).length:0;
+  const quien=S.tipo==='mail'?S.valor:'+57 '+celTxt(S.valor);
   return `<div class="fixed inset-0 z-40 bg-black/40"></div>
    <div class="fixed left-1/2 top-24 z-50 w-[560px] -translate-x-1/2 rounded-xl bg-white shadow-2xl">
     <div class="px-6 pt-5"><div class="text-lg font-semibold">Generar certificado</div>
-      <p class="mt-1 text-sm text-neutral-500">Para ${quien}, con la plantilla de Infobip. Sale un PDF por canal y por dato.</p></div>
+      <p class="mt-1 text-sm text-neutral-500">Para ${quien}, con la plantilla de Infobip. Sale un PDF por canal.</p></div>
     <ul class="mx-6 mt-4 divide-y divide-neutral-100 rounded-lg border border-neutral-200">${Object.entries(g).map(([k,v])=>`<li class="flex items-center justify-between px-4 py-3 text-sm">
-      <span class="flex items-center gap-2 font-medium">${ic(CANAL[k.split('|')[0]].i,'h-4 w-4 text-neutral-500')}${CANAL[k.split('|')[0]].n} · <span class="nums">${datoTxt(v[0].para)}</span></span><span class="text-neutral-600">${v.length} ${v.length>1?'envíos':'envío'} · ${v[0].fecha.slice(0,5)} a ${v[v.length-1].fecha.slice(0,5)}</span></li>`).join('')}</ul>
-    ${Object.keys(g).some(k=>k.startsWith('wa'))?`<p class="mx-6 mt-3 flex gap-2 text-xs text-neutral-600">${ic('info','h-4 w-4 shrink-0 text-neutral-500')}En WhatsApp la columna del mensaje lleva el nombre de la plantilla, porque es lo que trae el archivo de Infobip.</p>`:''}
+      <span class="flex items-center gap-2 font-medium">${ic(CANAL[k].i,'h-4 w-4 text-neutral-500')}Certificado de ${CANAL[k].n}</span><span class="text-neutral-600">${v.length} ${v.length>1?'envíos':'envío'} · ${v[0].fecha.slice(0,5)} a ${v[v.length-1].fecha.slice(0,5)}</span></li>`).join('')}</ul>
+    ${g.wa?`<p class="mx-6 mt-3 flex gap-2 text-xs text-neutral-600">${ic('info','h-4 w-4 shrink-0 text-neutral-500')}En WhatsApp la columna del mensaje lleva el nombre de la plantilla, porque es lo que trae el archivo de Infobip.</p>`:''}
     ${noEnt?`<p class="mx-6 mt-2 flex gap-2 text-xs text-pink-700">${ic('circle-alert','h-4 w-4 shrink-0')}${noEnt} de los marcados no se entregaron; van en el certificado con su estado.</p>`:''}
-    ${ajenos?`<p class="mx-6 mt-2 flex gap-2 text-xs text-pink-700">${ic('circle-alert','h-4 w-4 shrink-0')}${ajenos} ${ajenos>1?'envíos marcados salieron':'envío marcado salió'} a un dato que en esa fecha ya no era del cliente. El certificado dice a qué número o correo se envió; no dice de quién era.</p>`:''}
     <div class="mt-5 flex justify-end gap-2 rounded-b-xl border-t border-neutral-200 bg-slate-100/70 px-6 py-3">
       <button class="btn" onclick="S.modal=null;pintar()">Cancelar</button>
       <button class="btn rec" onclick="S.modal='cert';pintar()">${ic('file-badge')}Generar ${Object.keys(g).length>1?Object.keys(g).length+' certificados':'certificado'}</button></div></div>`;
 }
-function paginaCert(key,v){
-  const k=key.split('|')[0];
+function paginaCert(k,v){
   const sms=k==='sms',wa=k==='wa',mail=k==='mail';
-  const quien=mail?v[0].para:'+'+v[0].para;
+  const quien=mail?S.valor:'+'+v[0].para;
   const intro=mail?`Que a la dirección de correo: <b>${quien}</b> se le enviaron los siguientes correos electrónicos en las fechas que a continuación relaciono:`
     :`Que al número celular: <b>${quien}</b> se le enviaron los siguientes mensajes ${sms?'de texto SMS':'de WhatsApp'} en las fechas que a continuación relaciono:`;
   const col=mail?'Subject':'Text';
@@ -378,7 +328,7 @@ function paginaCert(key,v){
     <div class="mt-10 border-t border-neutral-300 pt-3 text-[10px] leading-snug text-neutral-500">Associate Member<br>Infobip Colombia S.A.S. | Mobile Services Cloud · NIT: 900438922-1<br>Representante legal: (representantes legales de Infobip). Carrera 11B#97-56 Oficina 601, Bogotá, Colombia<br>info@infobip.com | www.infobip.com <span class="float-right">Page 1</span></div></div>`;
 }
 function capaCert(){
-  const m=lista().filter(x=>S.sel.has(x.id)); const g=grupos(m);
+  const m=lista().filter(x=>S.sel.has(x.id)); const g={};m.forEach(x=>(g[x.c]=g[x.c]||[]).push(x));
   const ks=Object.keys(g); S.certPest=ks.includes(S.certPest)?S.certPest:ks[0];
   const base=S.tipo==='mail'?'correo':celTxt(S.valor).replace(/ /g,'');
   return `<div class="fixed inset-0 z-40 bg-black/50"></div>
@@ -389,12 +339,12 @@ function capaCert(){
       <div class="flex items-center gap-2">${ks.length>1?`<button class="btn">${ic('download')}Descargar los ${ks.length} (.zip)</button>`:''}
         <button class="btn rec">${ic('download')}Descargar PDF</button>
         <button class="rounded p-1.5 hover:bg-neutral-100" onclick="S.modal=null;pintar()" title="Cerrar">${ic('x')}</button></div></div>
-    ${ks.length>1?`<div class="flex gap-1 overflow-x-auto border-b border-neutral-200 bg-white px-6">${ks.map(k=>{const [c,p]=k.split('|');return `<button class="pest ${S.certPest===k?'on':''}" onclick="S.certPest='${k}';pintar()">${ic(CANAL[c].i)}certificado-${CANAL[c].n.toLowerCase()}-${p.includes('@')?p.split('@')[0]:p.replace(/^57/,'')}.pdf</button>`;}).join('')}</div>`:''}
+    ${ks.length>1?`<div class="flex gap-1 border-b border-neutral-200 bg-white px-6">${ks.map(k=>`<button class="pest ${S.certPest===k?'on':''}" onclick="S.certPest='${k}';pintar()">${ic(CANAL[k].i)}certificado-${CANAL[k].n.toLowerCase()}-${base}.pdf</button>`).join('')}</div>`:''}
     <div class="flex-1 overflow-auto p-8">${paginaCert(S.certPest,g[S.certPest])}</div></div>`;
 }
 
 /* ---------- Acciones ---------- */
-function cambiaTipo(t){S.tipo=t;S.valor='';S.fase='form';pintar();setTimeout(()=>$('valor')?.focus(),0);}
+function cambiaTipo(t){S.tipo=t;S.valor=t==='nit'?'1098765432':'';S.fase=t==='nit'?'nit':'form';pintar();setTimeout(()=>$('valor')?.focus(),0);}
 function refrescarFiltros(){const v=$('valor'),pos=v?.selectionStart,act=document.activeElement===v;pintar();if(act){const n=$('valor');n.focus();n.setSelectionRange(pos,pos);}}
 function buscar(){
   S.fase='carga';S.modal=null;S.detalle=null;pintar();
@@ -402,12 +352,9 @@ function buscar(){
     if(S.desde<'2024-01-01') S.fase='sinarchivos';
     else if(S.tipo==='cel'&&!d.endsWith('3105550142')) S.fase='vacio';
     else if(S.tipo==='mail'&&S.valor.trim()!=='m.ruiz.ejemplo@gmail.com') S.fase='vacio';
-    else if(S.tipo==='nit'){S.fase=d===CLIENTE.cc?'nit':'nitvacio';S.nitSel=new Set(CONTACTOS.filter(asociadoEnRango).map(x=>x.v));}
     else {S.fase='res';S.pest='todos';marcarEntregados();}
     pintar();},1400);
 }
-function alternaDato(v){S.nitSel.has(v)?S.nitSel.delete(v):S.nitSel.add(v);pintar();}
-function buscarNit(){S.fase='carga';pintar();setTimeout(()=>{S.fase='res';S.pest='todos';marcarEntregados();pintar();},1400);}
 function alterna(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);pintar();}
 function marcarTodos(v){const L=S.pest==='todos'?lista():lista().filter(x=>x.c===S.pest);L.forEach(x=>v?S.sel.add(x.id):S.sel.delete(x.id));pintar();}
 
