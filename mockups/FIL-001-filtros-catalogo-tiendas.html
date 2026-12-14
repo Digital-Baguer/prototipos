@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIL-001 · Catálogo de las tiendas: filtros por tipo de prenda</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .nuevo-on .es-nuevo{box-shadow:inset 0 -3px 0 #10b981}
+  .chk{width:20px;height:20px;border:1px solid #9ca3af;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .chk.on{background:#fff;border-color:#000}
+  .cel .solo-pc{display:none!important} .pc .solo-cel{display:none!important}
+  .cel{width:390px;height:844px;overflow-y:auto;border:10px solid #111;border-radius:36px;margin-top:16px}
+  .cel #tipos,.cel #barra{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}
+  .cel .px-7{padding-left:16px;padding-right:16px}
+  @media (max-width:640px){
+    .cel{width:100%;height:auto;border:0;border-radius:0;margin:0;overflow:visible}
+    .cel #hoja,.cel #panel,.cel #velo{position:fixed}
+    #barraMockup{position:static;font-size:12px;padding:8px}
+  }
+</style>
+</head>
+<body class="bg-slate-100 text-gray-900">
+
+<!-- Barra del mockup (no es parte de la tienda) -->
+<div id="barraMockup" class="bg-white border-b border-slate-300 px-6 py-3 flex flex-wrap items-center gap-4 text-sm sticky top-0 z-50">
+  <b>FIL-001 · mockup</b>
+  <div class="flex gap-1" id="escenas"></div>
+  <span class="text-slate-400">|</span>
+  <span>Dónde van los filtros nuevos:</span>
+  <div class="flex gap-1" id="variantes"></div>
+  <span class="text-slate-400">|</span>
+  <div class="flex gap-1" id="vistas"></div>
+  <label class="ml-auto flex items-center gap-2"><input type="checkbox" id="marcar" checked> Subrayar en verde lo nuevo</label>
+</div>
+<div class="px-6 py-2 text-sm text-slate-600 bg-slate-50 border-b border-slate-200" id="nota"></div>
+
+<!-- Tienda -->
+<div class="bg-white max-w-[1400px] mx-auto relative overflow-hidden pc" id="tienda">
+  <div class="bg-[#2a1580] text-white text-sm text-center py-2">Compra con QUAC <b>y paga en 60 días</b></div>
+  <div class="border-b text-xs flex justify-end gap-6 px-6 py-2 solo-pc"><span>Rastrear pedido</span><span>Encuentra una tienda</span><span>Devoluciones</span></div>
+  <div class="flex items-center px-7 py-4">
+    <span class="solo-cel flex-1 text-xl">☰</span><nav class="flex gap-6 text-[15px] flex-1 solo-pc"><span>Nuevo</span><span>Hombre</span><span>Mujer</span><span>Marcas</span><span>Sale</span><span>Esenciales</span></nav>
+    <div class="text-3xl font-black tracking-tight flex-1 text-center">stirpe</div>
+    <div class="flex-1 text-right text-sm text-gray-400 solo-pc">buscar · favoritos · cuenta · bolsa</div><div class="flex-1 text-right solo-cel">🛍</div>
+  </div>
+  <div class="bg-slate-200/70 px-7 py-3 text-sm flex gap-3 items-center"><b id="titulo" class="uppercase"></b><span class="text-gray-600">Ver todo</span><span class="text-gray-600" id="miga"></span></div>
+  <div class="px-7 pt-4 flex flex-wrap gap-2 text-sm" id="tipos"></div>
+  <div class="px-7 py-4 flex items-center" id="filaBarra">
+    <ul class="flex flex-wrap gap-x-7 gap-y-2 text-[15px] min-w-0" id="barra"></ul><button id="btnFiltrar" class="hidden border border-gray-800 px-5 py-2 text-[15px]" onclick="abrirHoja()"></button>
+    <span class="ml-auto pl-4 text-[15px] whitespace-nowrap">Ordenar por ⇅</span>
+  </div>
+  <div class="flex"><aside id="lateral" class="hidden w-[280px] shrink-0 border-r border-gray-200 px-6 pb-8"></aside><div class="grid grid-cols-4 gap-1 flex-1 content-start" id="grilla"></div></div>
+
+  <!-- Panel lateral -->
+  <div id="velo" class="hidden absolute inset-0 bg-black/40"></div>
+  <aside id="panel" class="hidden absolute top-0 right-0 bottom-0 w-[380px] bg-white flex flex-col">
+    <ul class="flex gap-5 px-4 py-4 text-[15px] overflow-x-auto whitespace-nowrap border-b" id="panelNav"></ul>
+    <div class="flex-1 overflow-y-auto grid grid-cols-2 content-start" id="opciones"></div>
+    <div class="flex gap-2 p-3 border-t">
+      <button class="flex-1 border border-gray-800 py-3 text-sm font-medium" onclick="borrar()">Borrar filtros</button>
+      <button class="flex-1 bg-[#111827] text-white py-3 text-sm font-medium" onclick="cerrar()">Ver resultados</button>
+    </div>
+  </aside>
+  <!-- Hoja de filtros del celular (propuesta) -->
+  <div id="hoja" class="hidden absolute inset-0 bg-white flex flex-col z-10">
+    <div class="flex justify-between items-center px-4 py-4 border-b"><b class="text-[16px]">Filtros</b><button class="text-xl" onclick="cerrarHoja()">✕</button></div>
+    <div class="flex-1 overflow-y-auto px-4" id="hojaLista"></div>
+    <div class="flex gap-2 p-3 border-t">
+      <button class="flex-1 border border-gray-800 py-3 text-sm font-medium" onclick="borrar()">Borrar filtros</button>
+      <button class="flex-1 bg-[#111827] text-white py-3 text-sm font-medium" onclick="cerrarHoja()" id="btnVer">Ver resultados</button>
+    </div>
+  </div>
+</div>
+
+<div class="max-w-[1400px] mx-auto px-6 py-6 text-sm text-slate-600 space-y-1">
+  <p><b>Qué cambia:</b> solo aparecen filtros nuevos en la misma barra y en el mismo panel de hoy. El panel, las casillas y los botones son los actuales.</p>
+  <p><b>Qué no cambia:</b> Marcas, Tallas, Colores, Precio, Descuentos, Colecciones y Destacados siguen igual. El diseño nuevo de los filtros de STIRPE llega con el rediseño de la tienda.</p>
+  <p><b>Variante C en computador:</b> columna fija a la izquierda; marcar una casilla filtra al instante, sin botón «Ver resultados».</p>
+  <p><b>Celular · como hoy:</b> la barra de filtros se desliza de lado y cada filtro abre el panel que sube desde abajo, con la misma barra arriba. Los filtros nuevos quedan al final de esa barra.</p>
+  <p><b>Celular · propuesta:</b> un botón «Filtrar» abre todos los filtros en pantalla completa, uno debajo del otro y desplegables (la misma lista de la columna de computador). Abajo, «Borrar filtros» y «Ver resultados».</p>
+  <p><b>Nombres en tienda:</b> Ajuste y Fit salen como «Fit»; Diseño como «Estampado»; Largo en Medias como «Altura»; Tipo con el nombre de la prenda («Tipo de bolso», «Tipo de chaqueta»). Un filtro con una sola opción que tienen todos los productos del listado no sale.</p>
+  <p><b>Las otras 4 tiendas</b> (Derek, Factory, Typer, U82) muestran los mismos filtros con su propio estilo de hoy.</p>
+</div>
+
+<script>
+const FIJOS = ['Marcas','Tallas','Colores','Precio','Descuentos','Colecciones','Destacados'];
+const OPC_FIJAS = {Marcas:['Monastery','Pronto','Seven Seven','Bronzini'],Tallas:['S','M','L','XL'],Colores:['Negro','Blanco','Azul navy','Beige'],Precio:['Hasta $100.000','$100.000 a $250.000','Más de $250.000'],Descuentos:['10 %','20 %','30 %'],Colecciones:['Verano 2026','Esenciales'],Destacados:['Nuevo','Más vendidos']};
+
+const ESCENAS = {
+  polos:{nombre:'1 · Hombre › Polos', titulo:'Polos para Hombre', miga:'Hombre Ropa',
+    tipos:['Bermudas','Boxer','Buzos','Camisas','Camisetas','Chalecos','Chaquetas','Jeans','Jogger','Medias','Pantalones','Pantalonetas','Polos'], tipoActivo:'Polos',
+    nuevos:{'Estilo':['Casual','Urbano','Clásico'],'Ocasión':['Día a día','Trabajo'],'Fit':['Ajustado','Regular','Oversize'],'Estampado':['Lisa','Estampada']},
+    abrir:'Fit', marcadas:{'Fit':['Ajustado']},
+    productos:['Polo Monastery Caelix|$450.000','Polo Monastery Tarnor|$430.000','Polo Pronto Piqué|$189.900','Polo Seven Seven Rayas|$129.900'],
+    nota:'Listado de un solo tipo de prenda: salen todos los filtros de Polos. Opciones reales de los 172 polos de hombre publicados en STIRPE. El cliente marcó Fit «Ajustado» (144 polos): dice «Fit (1)». Manga no sale: los 172 son de manga corta y un filtro que no cambia el listado no se muestra. Nombres en tienda aprobados el 14-dic: Ajuste se muestra como «Fit» y Diseño como «Estampado».'},
+  mujer:{nombre:'2 · Mujer (varios tipos)', titulo:'Mujer', miga:'',
+    tipos:['Blusas','Bodys','Camisetas','Faldas','Jeans','Perfumes','Vestidos'], tipoActivo:null,
+    nuevos:{'Estilo':['Casual','Clásico','Deportivo','Elegante','Urbano'],'Ocasión':['Día a día','Entrenar','Ocasión especial','Salir/Noche','Trabajo']},
+    abrir:'Ocasión', marcadas:{'Ocasión':['Trabajo']},
+    productos:['Blusa Pronto Satín|$159.900','Vestido Bronzini Midi|$329.900','Falda Seven Seven Plisada|$149.900','Camisa Monastery Lino|$280.000'],
+    nota:'Listado con varios tipos de prenda: solo salen los filtros generales, Estilo y Ocasión, con las opciones de todos los tipos juntas. Largo, Manga o Escote no salen aquí.'},
+  vestidos:{nombre:'3 · Mujer + Tipo producto Vestidos', titulo:'Mujer', miga:'',
+    tipos:['Blusas','Bodys','Camisetas','Faldas','Jeans','Perfumes','Vestidos'], tipoActivo:'Vestidos',
+    nuevos:{'Estilo':['Casual','Elegante'],'Ocasión':['Día a día','Salir/Noche','Ocasión especial'],'Tipo de evento':['Noche','Cóctel','Matrimonio','Grados'],'Manga':['Sin manga o de tiras','Larga','Corta'],'Largo':['Corto','Midi','Largo'],'Escote':['En V','Halter','Redondo','Cuadrado','Strapless','Un hombro'],'Silueta':['En A o con vuelo','Camisero','Ajustado','Recto']},
+    abrir:'Largo', marcadas:{'Largo':['Midi']},
+    productos:['Vestido Bronzini Midi|$329.900','Vestido Pronto Satín|$249.900','Vestido Seven Seven Lino|$199.900','Vestido Bronzini Cruzado|$359.900'],
+    nota:'En «Mujer» el cliente eligió Vestidos en Tipo producto: el listado quedó de un solo tipo y salen todos los filtros de Vestidos, igual que en Mujer › Vestidos.'},
+  vacio:{nombre:'4 · Sin resultados', titulo:'Polos para Hombre', miga:'Hombre Ropa',
+    tipos:['Bermudas','Boxer','Buzos','Camisas','Camisetas','Chalecos','Chaquetas','Jeans','Jogger','Medias','Pantalones','Pantalonetas','Polos'], tipoActivo:'Polos',
+    nuevos:{'Estilo':['Casual','Urbano','Clásico'],'Ocasión':['Día a día','Trabajo'],'Fit':['Ajustado','Regular','Oversize'],'Estampado':['Lisa','Estampada']},
+    abrir:null, marcadas:{'Estilo':['Clásico'],'Fit':['Oversize']}, productos:[],
+    nota:'Si la combinación no trae productos, la tienda muestra el mismo mensaje de listado vacío de hoy. Una opción sin productos con stock no aparece en el panel.'}
+};
+let vista=(window.innerWidth<640?'prop':'pc'), escena='polos', variante='A', hojaAbierta=false, marcadas={}, filtroAbierto=null, abiertos=new Set();
+
+function filtros(){
+  const e=ESCENAS[escena], n=Object.keys(e.nuevos);
+  return (variante==='A' && vista!=='prop') ? [...FIJOS,...n] : [...n,...FIJOS];
+}
+function listaDesplegable(){
+  return filtros().map(f=>{const ab=abiertos.has(f), m=marcadas[f]||[];
+      return `<div class="border-b"><div class="flex justify-between items-center py-3.5 cursor-pointer text-[15px] ${esNuevo(f)?'es-nuevo':''}" onclick="plegar('${f}')"><span>${titulo(f)}</span><span class="text-gray-500">${ab?'−':'+'}</span></div>`
+      + (ab?`<div class="pb-3 space-y-2.5">${opcionesDe(f).map(o=>`<div class="flex items-center gap-3 cursor-pointer text-[14px]" onclick="marcar('${f}','${o}')"><span class="chk ${m.includes(o)?'on':''}">${m.includes(o)?'✓':''}</span>${o}</div>`).join('')}</div>`:'')+`</div>`}).join('');
+}
+function nMarcadas(){ return Object.values(marcadas).reduce((a,m)=>a+m.length,0); }
+function abrirHoja(){ hojaAbierta=true; pintar(); }
+function cerrarHoja(){ hojaAbierta=false; pintar(); }
+function titulo(f){ const k=(marcadas[f]||[]).length; return k?`<b>${f} (${k})</b>`:f; }
+function esNuevo(f){ return !FIJOS.includes(f); }
+function pintar(){
+  const e=ESCENAS[escena];
+  document.getElementById('escenas').innerHTML=Object.entries(ESCENAS).map(([k,v])=>`<button class="px-3 py-1 rounded border ${k===escena?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="irA('${k}')">${v.nombre}</button>`).join('');
+  document.getElementById('variantes').innerHTML=[['A','A · barra, después de los de hoy'],['B','B · barra, antes de los de hoy'],['C','C · columna a la izquierda']].map(([k,t])=>`<button class="px-3 py-1 rounded border ${k===variante?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="variante='${k}';irA(escena)">${t}</button>`).join('');
+  document.getElementById('vistas').innerHTML=[['pc','Computador'],['hoy','Celular · como hoy'],['prop','Celular · propuesta']].map(([k,t])=>`<button class="px-3 py-1 rounded border ${k===vista?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="vista='${k}';irA(escena)">${t}</button>`).join('');
+  document.getElementById('variantes').classList.toggle('opacity-40',vista!=='pc');
+  const T=document.getElementById('tienda'); T.classList.toggle('pc',vista==='pc'); T.classList.toggle('cel',vista!=='pc');
+  document.getElementById('nota').textContent=e.nota;
+  document.getElementById('titulo').textContent=e.titulo;
+  document.getElementById('miga').textContent=e.miga;
+  document.getElementById('tipos').innerHTML=e.tipos.map(t=>`<span class="border border-gray-800 px-3 py-1.5 ${t===e.tipoActivo?'bg-[#111827] text-white':''}">${t}</span>`).join('');
+  document.getElementById('barra').innerHTML=filtros().map(f=>`<li class="cursor-pointer ${esNuevo(f)?'es-nuevo':''}" onclick="abrir('${f}')">${titulo(f)}</li>`).join('');
+  const C=vista==='pc' && variante==='C', P=vista==='prop';
+  document.getElementById('barra').classList.toggle('invisible',C);
+  document.getElementById('barra').classList.toggle('hidden',P);
+  const bf=document.getElementById('btnFiltrar'); bf.classList.toggle('hidden',!P); bf.innerHTML = nMarcadas()?`<b>Filtrar (${nMarcadas()})</b>`:'Filtrar';
+  document.getElementById('hoja').classList.toggle('hidden',!(P&&hojaAbierta));
+  if(P&&hojaAbierta){ document.getElementById('hojaLista').innerHTML=listaDesplegable(); document.getElementById('btnVer').textContent = e.productos.length?`Ver resultados`:'Ver resultados (0)'; }
+  const panel=document.getElementById('panel');
+  panel.className = vista==='hoy' ? 'hidden absolute left-0 right-0 bottom-0 h-[70%] bg-white flex flex-col' : 'hidden absolute top-0 right-0 bottom-0 w-[380px] bg-white flex flex-col';
+  if(filtroAbierto) panel.classList.remove('hidden');
+  const lat=document.getElementById('lateral'); lat.classList.toggle('hidden',!C);
+  const g=document.getElementById('grilla');
+  g.classList.toggle('grid-cols-4',!C && vista==='pc'); g.classList.toggle('grid-cols-3',C); g.classList.toggle('grid-cols-2',vista!=='pc');
+  if(C) lat.innerHTML = `<div class="flex justify-between items-center py-4 border-b"><b class="text-[15px]">Filtros</b>${Object.keys(marcadas).some(k=>marcadas[k].length)?'<button class="text-sm underline" onclick="borrar()">Borrar filtros</button>':''}</div>`
+    + listaDesplegable();
+  g.innerHTML = e.productos.length ? e.productos.concat(e.productos).map(p=>{const [n,pr]=p.split('|');return `<div><div class="bg-slate-200 aspect-[3/4] relative"><span class="absolute top-2 left-2 text-[11px] border border-gray-800 bg-white px-1.5">NUEVO</span><span class="absolute top-2 right-2">♡</span></div><div class="flex justify-between px-3 py-3 text-sm"><span>${n}</span><b>${pr}</b></div></div>`}).join('')
+    : `<div class="col-span-4 py-24 text-center"><p class="text-lg font-medium">No encontramos productos con estos filtros</p><p class="text-sm text-gray-500 mt-2">Prueba quitando alguno.</p><button class="mt-5 border border-gray-800 px-6 py-2.5 text-sm" onclick="borrar()">Borrar filtros</button></div>`;
+  document.getElementById('tienda').classList.toggle('nuevo-on',document.getElementById('marcar').checked);
+  if(filtroAbierto) pintarPanel();
+}
+function opcionesDe(f){ const e=ESCENAS[escena]; return e.nuevos[f]||OPC_FIJAS[f]||[]; }
+function pintarPanel(){
+  document.getElementById('panelNav').innerHTML=filtros().map(f=>`<li class="cursor-pointer ${f===filtroAbierto?'font-bold underline':''} ${esNuevo(f)?'es-nuevo':''}" onclick="abrir('${f}')">${titulo(f)}</li>`).join('');
+  const m=marcadas[filtroAbierto]||[];
+  document.getElementById('opciones').innerHTML=opcionesDe(filtroAbierto).map((o,i)=>`<div class="flex items-center gap-3 px-4 py-3 border-b ${i%2===0?'border-r':''} cursor-pointer" onclick="marcar('${filtroAbierto}','${o}')"><span class="chk ${m.includes(o)?'on':''}">${m.includes(o)?'✓':''}</span><span class="text-[15px]">${o}</span></div>`).join('');
+}
+function plegar(f){ abiertos.has(f)?abiertos.delete(f):abiertos.add(f); pintar(); }
+function abrir(f){ if((vista==='pc'&&variante==='C')||vista==='prop'){ abiertos.add(f); pintar(); return; } filtroAbierto=f; document.getElementById('panel').classList.remove('hidden'); document.getElementById('velo').classList.remove('hidden'); pintar(); }
+function cerrar(){ filtroAbierto=null; document.getElementById('panel').classList.add('hidden'); document.getElementById('velo').classList.add('hidden'); pintar(); }
+function marcar(f,o){ const m=marcadas[f]||(marcadas[f]=[]); const i=m.indexOf(o); i<0?m.push(o):m.splice(i,1); pintar(); }
+function borrar(){ marcadas={}; pintar(); }
+function irA(k){ escena=k; const e=ESCENAS[k]; marcadas=JSON.parse(JSON.stringify(e.marcadas)); filtroAbierto=null; abiertos=new Set(Object.keys(marcadas)); hojaAbierta=false; cerrar(); if(vista==='prop'){ hojaAbierta=true; } if(e.abrir) abrir(e.abrir); }
+document.getElementById('marcar').onchange=pintar;
+document.getElementById('velo').onclick=cerrar;
+irA('polos');
+</script>
+</body>
+</html>
