@@ -65,7 +65,7 @@
   </aside>
   <!-- Hoja de filtros del celular (propuesta) -->
   <div id="hoja" class="hidden absolute inset-0 bg-white flex flex-col z-10">
-    <div class="flex justify-between items-center px-4 py-4 border-b"><b class="text-[16px]">Filtros</b><button class="text-xl" onclick="cerrarHoja()">✕</button></div>
+    <div class="grid grid-cols-[44px_1fr_44px] items-center px-2 h-14 border-b" id="hojaCab"></div>
     <div class="flex-1 overflow-y-auto px-4" id="hojaLista"></div>
     <div class="flex gap-2 p-3 border-t">
       <button class="flex-1 border border-gray-800 py-3 text-sm font-medium" onclick="borrar()">Borrar filtros</button>
@@ -79,7 +79,7 @@
   <p><b>Qué no cambia:</b> Marcas, Tallas, Colores, Precio, Descuentos, Colecciones y Destacados siguen igual. El diseño nuevo de los filtros de STIRPE llega con el rediseño de la tienda.</p>
   <p><b>Variante C en computador:</b> columna fija a la izquierda; marcar una casilla filtra al instante, sin botón «Ver resultados».</p>
   <p><b>Celular · como hoy:</b> la barra de filtros se desliza de lado y cada filtro abre el panel que sube desde abajo, con la misma barra arriba. Los filtros nuevos quedan al final de esa barra.</p>
-  <p><b>Celular · propuesta 2 (por pasos):</b> «Filtrar» abre la lista de filtros con lo marcado debajo de cada nombre; al tocar uno se ven sus opciones en otra pantalla, con «‹» para volver. Tallas en cuadrícula de botones y colores en cuadrícula de muestras: 51 colores ocupan 13 filas en lugar de 51.</p>
+  <p><b>Celular · propuesta 2 (por pasos):</b> «Filtrar» abre la lista de filtros con lo marcado debajo de cada nombre; al tocar uno se ven sus opciones en otra pantalla, con la flecha ← del encabezado para volver a la lista; el título cambia al nombre del filtro. Tallas en cuadrícula de botones y colores en cuadrícula de muestras: 51 colores ocupan 13 filas en lugar de 51.</p>
   <p><b>Celular · propuesta 1:</b> un botón «Filtrar» abre todos los filtros en pantalla completa, uno debajo del otro y desplegables (la misma lista de la columna de computador). Abajo, «Borrar filtros» y «Ver resultados».</p>
   <p><b>Nombres en tienda:</b> Ajuste y Fit salen como «Fit»; Diseño como «Estampado»; Largo en Medias como «Altura»; Tipo con el nombre de la prenda («Tipo de bolso», «Tipo de chaqueta»). Un filtro con una sola opción que tienen todos los productos del listado no sale.</p>
   <p><b>Las otras 4 tiendas</b> (Derek, Factory, Typer, U82) muestran los mismos filtros con su propio estilo de hoy.</p>
@@ -147,7 +147,7 @@ function opcionesPaso(f){
   return `<div class="space-y-4">${opcionesDe(f).map(o=>opcionLista(f,o,m)).join('')}</div>`;
 }
 function hojaPasos(){
-  if(paso) return `<button class="flex items-center gap-2 py-4 text-[15px] font-medium" onclick="paso=null;pintar()">‹ ${paso}</button><div class="pb-6">${opcionesPaso(paso)}</div>`;
+  if(paso) return `<div class="pt-4 pb-6">${opcionesPaso(paso)}</div>`;
   return filtros().map(f=>{const m=marcadas[f]||[];
     return `<div class="flex justify-between items-center py-4 border-b cursor-pointer ${esNuevo(f)?'es-nuevo':''}" onclick="paso='${f}';pintar()"><div><div class="text-[15px] ${m.length?'font-bold':''}">${f}</div>${m.length?`<div class="text-[13px] text-gray-500">${m.join(', ')}</div>`:''}</div><span class="text-gray-400 text-lg">›</span></div>`}).join('');
 }
@@ -173,7 +173,12 @@ function pintar(){
   document.getElementById('barra').classList.toggle('hidden',P);
   const bf=document.getElementById('btnFiltrar'); bf.classList.toggle('hidden',!P); bf.innerHTML = nMarcadas()?`<b>Filtrar (${nMarcadas()})</b>`:'Filtrar';
   document.getElementById('hoja').classList.toggle('hidden',!(P&&hojaAbierta));
-  if(P&&hojaAbierta){ document.getElementById('hojaLista').innerHTML= vista==='pasos'?hojaPasos():listaDesplegable(); document.getElementById('btnVer').textContent = e.productos.length?`Ver resultados`:'Ver resultados (0)'; }
+  if(P&&hojaAbierta){ document.getElementById('hojaLista').innerHTML= vista==='pasos'?hojaPasos():listaDesplegable();
+    const atras = vista==='pasos' && paso;
+    document.getElementById('hojaCab').innerHTML =
+      (atras ? `<button aria-label="Volver a los filtros" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-gray-100" onclick="paso=null;pintar()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>` : '<span></span>')
+      + `<b class="text-[16px] text-center">${atras ? paso : 'Filtros'}</b>`
+      + `<button aria-label="Cerrar" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-gray-100" onclick="cerrarHoja()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg></button>`; document.getElementById('btnVer').textContent = e.productos.length?`Ver resultados`:'Ver resultados (0)'; }
   const panel=document.getElementById('panel');
   panel.className = vista==='hoy' ? 'hidden absolute left-0 right-0 bottom-0 h-[70%] bg-white flex flex-col' : 'hidden absolute top-0 right-0 bottom-0 w-[380px] bg-white flex flex-col';
   if(filtroAbierto) panel.classList.remove('hidden');
