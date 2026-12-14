@@ -79,6 +79,7 @@
   <p><b>Qué no cambia:</b> Marcas, Tallas, Colores, Precio, Descuentos, Colecciones y Destacados siguen igual. El diseño nuevo de los filtros de STIRPE llega con el rediseño de la tienda.</p>
   <p><b>Variante C en computador:</b> columna fija a la izquierda; marcar una casilla filtra al instante, sin botón «Ver resultados».</p>
   <p><b>Celular · como hoy:</b> la barra de filtros se desliza de lado y cada filtro abre el panel que sube desde abajo, con la misma barra arriba. Los filtros nuevos quedan al final de esa barra.</p>
+  <p><b>Variante D en computador:</b> la barra de hoy se queda arriba y el panel sale a la derecha como hoy, pero por dentro funciona por pasos, igual que en el celular: tocar «Colores» abre el panel en Colores (muestras en cuadrícula) y la flecha ← lleva a la lista de todos los filtros. «Todos los filtros», al inicio de la barra, abre la lista.</p>
   <p><b>Celular · propuesta 2 (por pasos):</b> «Filtrar» abre la lista de filtros con lo marcado debajo de cada nombre; al tocar uno se ven sus opciones en otra pantalla, con la flecha ← del encabezado para volver a la lista; el título cambia al nombre del filtro. Tallas en cuadrícula de botones y colores en cuadrícula de muestras: 51 colores ocupan 13 filas en lugar de 51.</p>
   <p><b>Celular · propuesta 1:</b> un botón «Filtrar» abre todos los filtros en pantalla completa, uno debajo del otro y desplegables (la misma lista de la columna de computador). Abajo, «Borrar filtros» y «Ver resultados».</p>
   <p><b>Nombres en tienda:</b> Ajuste y Fit salen como «Fit»; Diseño como «Estampado»; Largo en Medias como «Altura»; Tipo con el nombre de la prenda («Tipo de bolso», «Tipo de chaqueta»). Un filtro con una sola opción que tienen todos los productos del listado no sale.</p>
@@ -128,7 +129,7 @@ let paso=null, vista=(window.innerWidth<640?'prop':'pc'), escena='polos', varian
 
 function filtros(){
   const e=ESCENAS[escena], n=Object.keys(e.nuevos);
-  return (variante==='A' && vista!=='prop' && vista!=='pasos') ? [...FIJOS,...n] : [...n,...FIJOS];
+  return ((variante==='A'||variante==='D') && vista!=='prop' && vista!=='pasos') ? [...FIJOS,...n] : [...n,...FIJOS];
 }
 function listaDesplegable(){
   return filtros().map(f=>{const ab=abiertos.has(f), m=marcadas[f]||[];
@@ -159,7 +160,7 @@ function esNuevo(f){ return !FIJOS.includes(f); }
 function pintar(){
   const e=ESCENAS[escena];
   document.getElementById('escenas').innerHTML=Object.entries(ESCENAS).map(([k,v])=>`<button class="px-3 py-1 rounded border ${k===escena?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="irA('${k}')">${v.nombre}</button>`).join('');
-  document.getElementById('variantes').innerHTML=[['A','A · barra, después de los de hoy'],['B','B · barra, antes de los de hoy'],['C','C · columna a la izquierda']].map(([k,t])=>`<button class="px-3 py-1 rounded border ${k===variante?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="variante='${k}';irA(escena)">${t}</button>`).join('');
+  document.getElementById('variantes').innerHTML=[['A','A · barra, después de los de hoy'],['B','B · barra, antes de los de hoy'],['C','C · columna a la izquierda'],['D','D · barra + panel por pasos']].map(([k,t])=>`<button class="px-3 py-1 rounded border ${k===variante?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="variante='${k}';irA(escena)">${t}</button>`).join('');
   document.getElementById('vistas').innerHTML=[['pc','Computador'],['hoy','Celular · como hoy'],['prop','Celular · propuesta 1 (lista)'],['pasos','Celular · propuesta 2 (por pasos)']].map(([k,t])=>`<button class="px-3 py-1 rounded border ${k===vista?'bg-gray-900 text-white border-gray-900':'border-slate-300'}" onclick="vista='${k}';irA(escena)">${t}</button>`).join('');
   document.getElementById('variantes').classList.toggle('opacity-40',vista!=='pc');
   const T=document.getElementById('tienda'); T.classList.toggle('pc',vista==='pc'); T.classList.toggle('cel',vista!=='pc');
@@ -167,14 +168,16 @@ function pintar(){
   document.getElementById('titulo').textContent=e.titulo;
   document.getElementById('miga').textContent=e.miga;
   document.getElementById('tipos').innerHTML=e.tipos.map(t=>`<span class="border border-gray-800 px-3 py-1.5 ${t===e.tipoActivo?'bg-[#111827] text-white':''}">${t}</span>`).join('');
-  document.getElementById('barra').innerHTML=filtros().map(f=>`<li class="cursor-pointer ${esNuevo(f)?'es-nuevo':''}" onclick="abrir('${f}')">${titulo(f)}</li>`).join('');
-  const C=vista==='pc' && variante==='C', P=(vista==='prop'||vista==='pasos');
+  document.getElementById('barra').innerHTML=(vista==='pc'&&variante==='D'?`<li class="cursor-pointer font-medium flex items-center gap-1.5" onclick="paso=null;hojaAbierta=true;pintar()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Todos los filtros${nMarcadas()?' ('+nMarcadas()+')':''}</li>`:'')+filtros().map(f=>`<li class="cursor-pointer ${esNuevo(f)?'es-nuevo':''}" onclick="abrir('${f}')">${titulo(f)}</li>`).join('');
+  const C=vista==='pc' && variante==='C', D=vista==='pc' && variante==='D', P=(vista==='prop'||vista==='pasos'||D);
   document.getElementById('barra').classList.toggle('invisible',C);
-  document.getElementById('barra').classList.toggle('hidden',P);
-  const bf=document.getElementById('btnFiltrar'); bf.classList.toggle('hidden',!P); bf.innerHTML = nMarcadas()?`<b>Filtrar (${nMarcadas()})</b>`:'Filtrar';
-  document.getElementById('hoja').classList.toggle('hidden',!(P&&hojaAbierta));
-  if(P&&hojaAbierta){ document.getElementById('hojaLista').innerHTML= vista==='pasos'?hojaPasos():listaDesplegable();
-    const atras = vista==='pasos' && paso;
+  document.getElementById('barra').classList.toggle('hidden',P&&!D);
+  const bf=document.getElementById('btnFiltrar'); bf.classList.toggle('hidden',!P||D); bf.innerHTML = nMarcadas()?`<b>Filtrar (${nMarcadas()})</b>`:'Filtrar';
+  const hoja=document.getElementById('hoja'); hoja.classList.toggle('hidden',!(P&&hojaAbierta));
+  hoja.className = hoja.className.replace(/ ?(absolute|fixed|inset-0|top-0 right-0 bottom-0 w-\[400px\] shadow-xl z-\[60\])/g,'') + (D?' fixed top-0 right-0 bottom-0 w-[400px] shadow-xl z-[60]':' absolute inset-0');
+  document.getElementById('velo').classList.toggle('hidden',!(D&&hojaAbierta)&&!filtroAbierto);
+  if(P&&hojaAbierta){ document.getElementById('hojaLista').innerHTML= (vista==='pasos'||D)?hojaPasos():listaDesplegable();
+    const atras = (vista==='pasos'||D) && paso;
     document.getElementById('hojaCab').innerHTML =
       (atras ? `<button aria-label="Volver a los filtros" class="w-11 h-11 flex items-center justify-center rounded-full hover:bg-gray-100" onclick="paso=null;pintar()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button>` : '<span></span>')
       + `<b class="text-[16px] text-center">${atras ? paso : 'Filtros'}</b>`
@@ -199,13 +202,13 @@ function pintarPanel(){
   document.getElementById('opciones').innerHTML=opcionesDe(filtroAbierto).map((o,i)=>`<div class="flex items-center gap-3 px-4 py-3 border-b ${i%2===0?'border-r':''} cursor-pointer" onclick="marcar('${filtroAbierto}','${o}')"><span class="chk ${m.includes(o)?'on':''}" style="${filtroAbierto==='Colores'?'background:'+COLOR[o]:''}">${m.includes(o)?'✓':''}</span><span class="text-[15px]">${o==='__rango__'?'$10.000 – $790.000':o}</span></div>`).join('');
 }
 function plegar(f){ abiertos.has(f)?abiertos.delete(f):abiertos.add(f); pintar(); }
-function abrir(f){ if(vista==='pasos'){ paso=f; pintar(); return; } if((vista==='pc'&&variante==='C')||vista==='prop'){ abiertos.add(f); pintar(); return; } filtroAbierto=f; document.getElementById('panel').classList.remove('hidden'); document.getElementById('velo').classList.remove('hidden'); pintar(); }
+function abrir(f){ if(vista==='pasos'||(vista==='pc'&&variante==='D')){ paso=f; hojaAbierta=true; pintar(); return; } if((vista==='pc'&&variante==='C')||vista==='prop'){ abiertos.add(f); pintar(); return; } filtroAbierto=f; document.getElementById('panel').classList.remove('hidden'); document.getElementById('velo').classList.remove('hidden'); pintar(); }
 function cerrar(){ filtroAbierto=null; document.getElementById('panel').classList.add('hidden'); document.getElementById('velo').classList.add('hidden'); pintar(); }
 function marcar(f,o){ const m=marcadas[f]||(marcadas[f]=[]); const i=m.indexOf(o); i<0?m.push(o):m.splice(i,1); pintar(); }
 function borrar(){ marcadas={}; pintar(); }
-function irA(k){ escena=k; const e=ESCENAS[k]; marcadas=JSON.parse(JSON.stringify(e.marcadas)); filtroAbierto=null; abiertos=new Set(Object.keys(marcadas)); hojaAbierta=false; paso=null; cerrar(); if(vista==='prop'||vista==='pasos'){ hojaAbierta=true; } if(e.abrir && vista!=='pasos') abrir(e.abrir); }
+function irA(k){ escena=k; const e=ESCENAS[k]; marcadas=JSON.parse(JSON.stringify(e.marcadas)); filtroAbierto=null; abiertos=new Set(Object.keys(marcadas)); hojaAbierta=false; paso=null; cerrar(); if(vista==='prop'||vista==='pasos'){ hojaAbierta=true; } if(e.abrir && vista!=='pasos' && !(vista==='pc'&&variante==='D')) abrir(e.abrir); }
 document.getElementById('marcar').onchange=pintar;
-document.getElementById('velo').onclick=cerrar;
+document.getElementById('velo').onclick=()=>{hojaAbierta=false; cerrar();};
 irA('ropa');
 </script>
 </body>
