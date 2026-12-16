@@ -434,7 +434,7 @@ pre.json{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:8
       <ul>
         <li><b>S1</b> ¿Puede ser promotor? → sí / no y motivo (el código lo genera QUAC)</li>
         <li><b>S2</b> Registrar referido: el core lo recibe como <code>nitPromotor</code> (cédula del promotor, opcional) en <code>POST /iniciar</code> de la solicitud web, sin respuesta propia</li>
-        <li><b>S3</b> Mis referidos (documento, fechas, estado) → lista y totales</li>
+        <li><b>S3</b> Mis referidos (documento, desde) → lista</li>
         <li><b>S4</b> Beneficios y saldos → por elegir, saldos con vencimiento, movimientos</li>
         <li><b>S5</b> Elegir modalidad (beneficio, bono o abono) → confirmación</li>
         <li><b>S6</b> Usar bono en la compra, y su reverso por devolución</li>
@@ -533,11 +533,10 @@ const STEPS = [
      <div class="wcard linkbox"><svg class="qr qrsvg" viewBox="0 0 21 21" role="img" aria-label="Código QR de ejemplo"></svg>
        <div style="min-width:0"><div class="mut">Tu enlace personal</div><div class="code">link.quac.co/MARI7K</div><div class="copy">Copiar enlace</div></div></div>
      <div ${go('pill')}>Compartir por WhatsApp</div>
-     <div class="wcard trio" style="padding:0"><div><b>5</b><span>referidos</span></div><div><b>3</b><span>efectivos</span></div><div><b>1</b><span>beneficio por elegir</span></div></div>
      <div class="ulink" style="text-align:center">Cómo funciona y condiciones</div></div>`,'Invita y gana, pestaña Invitar'); },
    web:['<code>app-quac-v2</code>: muestra el enlace y el QR, copia y abre WhatsApp con el mensaje sugerido. Invitar, Mis referidos y Beneficios son pestañas de la misma pantalla.','<code>link-quac</code>: <code>link.quac.co/{código}</code> lleva a la solicitud de crédito con el código.'],
-   crm:['Entrega los totales (referidos, efectivos, beneficios por elegir).'],
-   svc:{n:'GET /v2/referidos/resumen → S1 + S3',j:{codigo:'MARI7K',enlace:'https://link.quac.co/MARI7K',totales:{referidos:5,efectivos:3,por_elegir:1}}} },
+   crm:['Dice si el cliente puede ser promotor. El código y el enlace son de QUAC.'],
+   svc:{n:'GET /v2/referidos/resumen → S1',j:{codigo:'MARI7K',enlace:'https://link.quac.co/MARI7K'}} },
  { m:2, title:'La amiga recibe el enlace por WhatsApp', app:'WhatsApp', who:'Referida', hito:'H1 · Salida 1',
    screen(){ return ph(`<div class="chbar"><span class="ava" style="width:32px;height:32px">M</span>Mariana</div><div class="chat"><div class="bub">
      <div ${go('prev')}><div class="pt">Te invitaron a Quac</div><div class="pb">Pide tu cupo y compra a cuotas en tus marcas favoritas.<br>link.quac.co</div></div>
@@ -579,21 +578,21 @@ const STEPS = [
    crm:['Identifica la primera compra en cualquier canal, revisa valor y plazo y abre los 10 días de validación por retractos y devoluciones.'],
    svc:{n:'S8 Novedades (CRM → Web)',j:{evento:'REFERIDO_EN_VALIDACION',referido:'1051',promotor:'MARI7K',valida_hasta:'2026-12-18'}} },
  { m:3, title:'Mariana sigue a sus referidos', app:'App QUAC', who:'Promotora', hito:'H5 · Salida 3', sim:'efectivo',
-   screen(){ const r = S.efectivo ? `<div class="rowb"><b>Referido 1051</b><span class="chip ok">Efectivo</span></div><span class="mut">8 de diciembre · <b style="color:var(--q)">beneficio por elegir</b></span>`
-                                 : `<div class="rowb"><b>Referido 1051</b><span class="chip run">En validación</span></div><span class="mut">Compró el 8 de diciembre · por confirmar</span>`;
+   screen(){ const r = S.efectivo ? `<div class="rowb"><b>Referido 1051</b><span class="chip ok">Completado</span></div><span class="mut"><b style="color:var(--q)">beneficio por elegir</b></span>`
+                                 : `<div class="rowb"><b>Referido 1051</b><span class="chip run">En validación</span></div>`;
      return ph(`${ahead()}<div class="nbody"><div class="back">${ic('back')}Volver</div>
      <div class="wtabs"><span>Invitar</span><span class="on">Mis referidos</span><span>Beneficios</span></div>
      <div class="fchips"><span class="fchip on">Últimos 90 días ▾</span><span class="fchip">Estado: todos ▾</span></div>
      <div class="wcard" style="padding:0">
        <div ${go('inv')}>${r}</div>
-       <div class="inv"><div class="rowb"><b>Referido 1042</b><span class="chip ok">Efectivo</span></div><span class="mut">12 de octubre · bono de $100.000</span></div>
-       <div class="inv"><div class="rowb"><b>Referido 1049</b><span class="chip neu">Registrado</span></div><span class="mut">Le quedan 12 días para comprar</span></div>
-       <div class="inv"><div class="rowb"><b>Referido 1031</b><span class="chip bad">No efectivo</span></div><span class="mut">Pasaron 30 días sin compra</span></div></div>
+       <div class="inv"><div class="rowb"><b>Referido 1042</b><span class="chip ok">Completado</span></div><span class="mut">bono de $100.000</span></div>
+       <div class="inv"><div class="rowb"><b>Referido 1049</b><span class="chip neu">Registrado</span></div></div>
+       <div class="inv"><div class="rowb"><b>Referido 1031</b><span class="chip bad">No completado</span></div></div></div>
      <div class="ulink" style="text-align:center">Ver referidos anteriores</div></div>`,'Mis referidos'); },
    goNext(){ if(!S.efectivo){ S.efectivo=true; render(); return true; } },
-   web:['<code>app-quac-v2</code>: cada referido con identificador, estado y beneficio, sin nombre mientras Jurídica define qué se puede mostrar. Abre con los últimos 90 días y filtra por estado.','<code>api-quac-v2</code>: fachada de S3.'],
+   web:['<code>app-quac-v2</code>: cada referido con un número, estado y beneficio, sin nombre, fechas ni compras mientras Jurídica define qué se puede mostrar. Abre con los últimos 90 días y filtra por estado.','<code>api-quac-v2</code>: fachada de S3.'],
    crm:['Lleva los estados: Registrado → En validación → Efectivo o No efectivo, y entrega la lista ya filtrada y sin datos personales.'],
-   svc:{n:'GET /v2/referidos?desde=2026-09-09 → S3',j:()=>({referidos:[{id:'1051',estado:S.efectivo?'EFECTIVO':'EN_VALIDACION'},{id:'1042',estado:'EFECTIVO'},{id:'1049',estado:'REGISTRADO'},{id:'1031',estado:'NO_EFECTIVO'}]})} },
+   svc:{n:'GET /v2/referidos/mis-referidos → S3',j:()=>({referidos:[{id:'1051',estado:S.efectivo?'completado':'en_validacion'},{id:'1042',estado:'completado'},{id:'1049',estado:'registrado'},{id:'1031',estado:'no_completado'}]})} },
  { m:4, title:'Le llega el aviso de que ganó', app:'Notificación', who:'Promotora', hito:'H3 · Salida 2',
    screen(){ return ph(`<div class="lockbg"><div class="clock"><b>9:41</b><span style="font-size:13px;opacity:.8">viernes, 18 de diciembre</span></div>
      <div ${go('noti')}><span class="nic">q</span><div><b>¡Ganaste un beneficio!</b><small>Elige cómo recibirlo antes del 2 de enero.</small></div></div>
