@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIL-003 · Guía visual de pruebas · La IA llena filtros y textos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+  .caja{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:14px 16px}
+  .tab{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:14px}
+  .tab.on{background:hsl(161.38 93.55% 30.39%);border-color:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pasa{border-left:4px solid #059669}.falla{border-left:4px solid #dc2626}.ojo{border-left:4px solid #d97706}
+  .rt{outline:3px solid rgba(250,204,21,.95);outline-offset:2px;border-radius:6px}
+  .rv{outline:3px solid rgba(5,150,105,.85);outline-offset:2px;border-radius:6px}
+  .win{width:420px;flex-shrink:0;border:2px solid #a3a3a3;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .barra{background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:6px 10px;font-size:11px;color:#525252}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+  .c-rosa{background:#fce7f3;color:#9d174d}.c-gris{background:#f1f5f9;color:#475569}.c-negro{background:#171717;color:#fff}
+  .t-toca{background:#fef9c3;color:#854d0e}.t-ver{background:#d1fae5;color:#065f46}.t-err{background:#fee2e2;color:#991b1b}
+  .flecha{align-self:center;font-size:28px;color:#a3a3a3;flex-shrink:0}
+  pre.cod{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table.f{width:100%;font-size:12px;border-collapse:collapse}
+  table.f td,table.f th{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:left;vertical-align:top}
+  table.f th{color:#64748b;font-weight:600}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+<main class="px-6 py-6 md:px-8">
+
+<header>
+  <p class="text-[13px] text-neutral-500">FIL-003 · tren FIL-002 → FIL-003 (el PR de FIL-003 va después del de FIL-002) · resultados en la tarjeta de FIL-003 en Jira</p>
+  <h1 class="text-[24px] font-bold text-neutral-900">Guía visual de pruebas: la IA llena los filtros y textos que faltan, y GET muestra quién puso cada dato</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">Ramas: get-web <code>feature/FIL-003</code> (código <code>8e137</code>) y api-crontab-v2 <code>feature/FIL-003</code> (código <code>092b2</code>). Datos de ejemplo: productos 135125 (camiseta) y 135859 (tenis); la persona «Laura Gómez» es de ejemplo.</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="rt px-1">Amarillo</span> = lo que se toca. <span class="rv px-1">Verde</span> = lo que debe verse. Las pantallas siguen el mockup aprobado (<code>FIL-003-ia-completa-filtros.html</code>); los textos salen del código de la rama.</p>
+</header>
+
+<section class="caja mt-5">
+  <p class="font-bold text-neutral-900">Antes de empezar</p>
+  <ol class="mt-2 list-decimal pl-5 text-[14px] space-y-1">
+    <li><b>SQL:</b> el de FIL-002 (partes 1 y 2) y después <code>FIL-003/migracion.sql</code>, en <code>baguer_dev</code> o <code>baguer_pro</code> según el ambiente. Verificación en <code>qa.md</code> §5, query 1: 6 filas.</li>
+    <li><b>api-crontab-v2</b> desplegado con <code>ETIQUETADO_ENABLED=false</code>. Los casos 1 a 5 necesitan al menos una corrida de la tarea encendida (o la tarea corrida a mano en el ambiente de pruebas).</li>
+    <li><b>get-web</b> desplegado.
+<pre class="cod mt-2"># get-web
+git fetch origin && git checkout feature/FIL-003
+composer install && npm ci && npm run build
+php -d memory_limit=-1 vendor/bin/phpunit tests/Feature/Productos   # 195 OK
+npx vitest run resources/js/pages/productos                         # 156 OK</pre></li>
+    <li><b>Usuarios (solicitarlos):</b> uno con <code>productos.index</code> y <code>editar_productos</code> (casos 1 a 5) y uno con solo <code>productos.index</code> (regresión).</li>
+    <li><b>Dónde se entra:</b> get-web › Productos › Lista de productos, dirección <code>/productos</code>. A 1440 px de ancho.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+</main>
+<script>
+const W=(barra,html)=>`<div class="win"><div class="barra">${barra}</div><div class="p-3">${html}</div></div>`;
+const chip=(t,c)=>`<span class="chip ${c}">${t}</span>`;
+const paso=(tipo,texto)=>{const m={toca:['t-toca','toca'],ver:['t-ver','debe verse'],err:['t-err','error esperado']}[tipo];return `<p class="mt-2 text-[12px]"><span class="chip ${m[0]}">${m[1]}</span> ${texto}</p>`};
+const fila=(f,v,a,cls='')=>`<tr><td class="font-semibold">${f}</td><td>${v}</td><td class="${cls}">${a}</td></tr>`;
+const tablaF=(filas)=>`<table class="f"><tr><th>Filtro</th><th>Valor</th><th>Quién lo puso por última vez</th></tr>${filas}</table>`;
+
+const casos=[
+{n:'1',t:'La IA llena un producto nuevo',para:'Comprobar que un producto sin filtros recibe los de su tipo de prenda y sus textos SEO.',prep:'Tarea encendida y una corrida hecha. Elegir en la lista un producto que antes salía «Sin filtros».',
+ pantallas:[
+  W('/productos?filtros=sin',`<p class="text-[13px] font-semibold">Lista de productos</p><table class="f mt-2"><tr><th>SKU</th><th>Producto</th><th>Filtros</th></tr><tr class="rt"><td>135859</td><td>Tenis PUMA</td><td>${chip('Sin filtros','c-rosa')}</td></tr></table>`)+paso('toca','Anotar un SKU con «Sin filtros» antes de la corrida.'),
+  W('/productos/135859 › Filtros',`<p class="text-[13px] font-semibold">Filtros ${chip('3 de 5','c-negro')}</p>${tablaF(fila('Estilo','Deportivo','<span class="rv">IA · 16 dic 2026 3:00 p. m.</span>')+fila('Ocasión','Día a día, Entrenar','<span class="rv">IA · 16 dic 2026 3:00 p. m.</span>')+fila('Uso','—',chip('La IA no pudo confirmarlo','c-rosa')))}`)+paso('ver','Valores con «IA · fecha». Lo dudoso queda en rosa, sin valor.'),
+  W('/productos/135859 › Contenido y SEO',`<p class="text-[12px] text-neutral-500">Título SEO</p><p class="text-[13px]">Tenis PUMA …</p><p class="text-[11px] rv inline-block">IA · 16 dic 2026 3:00 p. m.</p><p class="mt-2 text-[12px] text-neutral-500">Descripción SEO</p><p class="text-[13px]">…</p><p class="text-[11px] rv inline-block">IA · 16 dic 2026 3:00 p. m.</p>`)+paso('ver','Título y descripción SEO llenos, con autor IA.')],
+ pasa:'Los filtros del tipo tienen valor o «La IA no pudo confirmarlo», y los textos SEO dicen «IA».',falla:'El producto sigue «Sin filtros» después de la corrida, o un valor aparece sin autor.',
+ noerror:'Que un filtro quede «La IA no pudo confirmarlo» es correcto: la IA no estaba segura y no inventa.'},
+{n:'2',t:'No pisa lo que ya había',para:'Comprobar que solo se llena el filtro vacío y los de Catálogo quedan iguales.',prep:'Producto 135125 (camiseta): cinco filtros del archivo de Catálogo y Largo vacío.',
+ pantallas:[
+  W('/productos/135125 › Filtros (antes)',`${tablaF(fila('Estilo','Casual','Archivo de Catálogo · 13 dic 2026')+fila('Manga','Corta','Archivo de Catálogo · 13 dic 2026')+fila('Largo','—',chip('Sin revisar por la IA','c-gris'),'rt'))}`)+paso('toca','Anotar los valores y fechas de antes.'),
+  W('/productos/135125 › Filtros (después)',`${tablaF(fila('Estilo','Casual','<span class="rv">Archivo de Catálogo · 13 dic 2026</span>')+fila('Manga','Corta','<span class="rv">Archivo de Catálogo · 13 dic 2026</span>')+fila('Largo','Regular','<span class="rv">IA · 16 dic 2026 3:00 p. m.</span>'))}`)+paso('ver','Solo Largo cambió. Los demás conservan valor, autor y fecha.')],
+ pasa:'Solo cambia el filtro que estaba vacío.',falla:'Un filtro del archivo de Catálogo cambia de valor o pasa a «IA».'},
+{n:'3',t:'Lo que vacía una persona queda vacío',para:'Comprobar que la IA respeta un filtro que una persona dejó vacío.',prep:'Usuario con editar_productos. Un producto con un filtro puesto por la IA.',
+ pantallas:[
+  W('/productos/135859 › Filtros',`${tablaF(fila('Estilo','<span class="rt">Deportivo ✕</span>','IA · 16 dic 2026 3:00 p. m.'))}<p class="mt-2 text-right"><span class="rt chip c-negro">Guardar</span></p>`)+paso('toca','Quitar el valor y Guardar.'),
+  W('/productos/135859 › Filtros',`<p class="rv text-[12px] p-2 bg-emerald-50">Se guardó 1 cambio: Estilo sin valor. La IA ya no cambia este valor.</p>${tablaF(fila('Estilo','—',chip('Sin valor','c-rosa')))}`)+paso('ver','El aviso y «Sin valor».'),
+  W('después de la siguiente corrida',`${tablaF(fila('Estilo','—','<span class="rv">'+chip('Sin valor','c-rosa')+'</span>'))}`)+paso('ver','Sigue vacío: la IA no lo vuelve a llenar.')],
+ pasa:'Después de otra corrida el filtro sigue «Sin valor».',falla:'La IA vuelve a poner un valor en ese filtro.'},
+{n:'4',t:'La IA no pudo confirmar',para:'Comprobar el filtro de la lista y el conteo.',prep:'Al menos una corrida hecha.',
+ pantallas:[
+  W('/productos',`<p class="text-[12px] text-neutral-500">Filtros</p><div class="mt-1 border rounded p-2 text-[12px]">Todos<br>Sin filtros<br>Incompletos<br>Completos<br><span class="rt">La IA no pudo confirmar</span></div>`)+paso('toca','Elegir «La IA no pudo confirmar» (va al final).'),
+  W('/productos?filtros=sin_confirmar',`<table class="f"><tr><th>SKU</th><th>Producto</th><th>Filtros</th></tr><tr><td>135859</td><td>Tenis PUMA</td><td>${chip('3 de 5','c-negro')}<br><span class="rv text-[11px] text-pink-700">2 sin confirmar</span></td></tr></table>`)+paso('ver','Solo productos con algún filtro sin confirmar y «n sin confirmar» en rosa bajo el chip.'),
+  W('/productos/135859 › Filtros',`${tablaF(fila('Uso','—','<span class="rv">'+chip('La IA no pudo confirmarlo','c-rosa')+'</span>'))}`)+paso('ver','En la ficha, el mismo filtro en rosa.')],
+ pasa:'La cifra bajo el chip coincide con los filtros en rosa de la ficha.',falla:'Sale un producto sin filtros en rosa, o la cifra no cuadra.',
+ noerror:'A 390 px la tabla se desplaza en horizontal y la columna Filtros queda a la derecha, como en FIL-002.'},
+{n:'5',t:'Historial',para:'Comprobar que los cambios de texto de la IA quedan en el historial.',prep:'Un producto al que la IA le escribió descripción o SEO.',
+ pantallas:[
+  W('/productos/135859 › Toda la información',`<p class="text-[13px] font-semibold">Historial</p><table class="f"><tr><th>Cuándo</th><th>Qué cambió</th><th>Antes</th><th>Después</th><th>Quién</th></tr><tr class="rv"><td>16 dic 2026 3:00 p. m.</td><td>Título SEO</td><td>—</td><td>Tenis PUMA …</td><td>IA</td></tr></table>`)+paso('ver','Fila con autor IA, valor anterior y nuevo.')],
+ pasa:'Cada texto que cambió la IA tiene su fila.',falla:'El cambio no aparece o sale como de una persona.',
+ noerror:'Las descripciones que la IA hizo antes de FIL-003 dicen solo «IA», sin fecha: no hay registro de cuándo.'},
+{n:'6',t:'La prueba previa no escribe',para:'Comprobar el informe de productos:probar-ia y que no cambia ninguna tabla.',prep:'Servidor de cron con la rama; tarea apagada.',
+ pantallas:[
+  W('terminal',`<pre class="cod">CHECKSUM TABLE shop_productos, shop_productos_filtros,
+  shop_productos_filtros_revision, shop_productos_cambios;</pre>`)+paso('toca','Anotar las sumas antes.'),
+  W('terminal',`<pre class="cod">php artisan productos:probar-ia --sku=135125
+Productos revisados: 1 · con fallo: 0
+gemini-…: 1 llamadas · entrada … · salida …
+Informe en: …/storage/app/probar-ia/20261216-…</pre>`)+paso('ver','Total, consumo y ruta.'),
+  W('resumen-por-filtro.csv',`<pre class="cod">"Tipo de prenda","Código tipo",Filtro,…,Coinciden,Difieren,"Sin confirmar",Muestra
+CAMISETAS,003,Estilo,…</pre>`)+paso('ver','Las sumas de CHECKSUM, iguales a las de antes.')],
+ pasa:'Hay 4 CSV y las tablas quedan iguales.',falla:'Cambia alguna suma de CHECKSUM.',
+ noerror:'«--sku=1,2» devuelve un informe vacío: se repite la opción, «--sku=1 --sku=2».'},
+{n:'7',t:'Sin llave no gasta',para:'Comprobar el aviso cuando falta la llave de Gemini.',prep:'Ambiente sin GEMINI_API_KEY.',
+ pantallas:[
+  W('terminal',`<pre class="cod">php artisan productos:probar-ia
+<span class="rv">Falta GEMINI_API_KEY en el .env del servidor: no se llamo a Gemini.</span></pre>`)+paso('err','Aviso y salida sin llamar.')],
+ pasa:'Sale el aviso y no hay informe nuevo.',falla:'El comando intenta llamar a Gemini o muestra la llave.'},
+{n:'R',t:'Regresión',para:'Lo de FIL-002 sigue igual.',prep:'Usuario con solo productos.index.',
+ pantallas:[
+  W('/productos/135125 › Filtros',`${tablaF(fila('Estilo','Casual','Archivo de Catálogo · 13 dic 2026'))}<p class="mt-2 text-right"><span class="chip c-gris">sin botón Guardar</span></p>`)+paso('ver','Sin editar_productos la ficha se ve pero no se edita.'),
+  W('/productos',`<p class="text-[12px]">Filtros: Sin filtros · Incompletos · Completos</p>`)+paso('ver','Las opciones de FIL-002 siguen dando los mismos productos.')],
+ pasa:'Ver, filtrar y editar se comportan como en FIL-002.',falla:'Un usuario sin editar_productos puede guardar.'}
+];
+
+const tabs=document.getElementById('tabs'),caso=document.getElementById('caso');
+function pinta(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  const c=casos[i];
+  caso.innerHTML=`<div class="caja"><p class="text-[13px] text-neutral-500">Caso ${c.n}</p><h2 class="text-[20px] font-bold">${c.t}</h2><p class="text-[14px] mt-1">${c.para}</p><p class="text-[14px] mt-1"><b>Preparar:</b> ${c.prep}</p></div>
+  <div class="mt-4 flex gap-3 overflow-x-auto pb-3">${c.pantallas.map(p=>`<div class="flex flex-col">${p}</div>`).join('<div class="flecha">→</div>')}</div>
+  <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="caja pasa"><b>Pasa si</b><p class="text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="text-[14px]">${c.falla}</p></div></div>
+  ${c.noerror?`<div class="caja ojo mt-3"><b>No es error</b><p class="text-[14px]">${c.noerror}</p></div>`:''}
+  <div class="caja mt-3 text-[13px] text-neutral-600">Reportar en la tarjeta de FIL-003: «Caso ${c.n}: pasa» o «Caso ${c.n}: falla» con una captura y el SKU.</div>`;
+}
+casos.forEach((c,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=c.n==='R'?'Regresión':`${c.n}. ${c.t}`;b.onclick=()=>pinta(i);tabs.appendChild(b)});
+pinta(0);
+</script>
+</body>
+</html>
