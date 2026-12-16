@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIL-001 · Guía visual de pruebas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .chip{font-size:11px;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .toca{background:#e0e7ff;color:#3730a3}.ve{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}
+  .pant{background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;font-size:12px}
+  .pc{width:300px}.cel{width:170px;border:6px solid #111;border-radius:22px}
+  .flecha{align-self:center;font-size:22px;color:#94a3b8}
+  .tab.on{background:#111;color:#fff}
+  .chk{display:inline-block;width:11px;height:11px;border:1px solid #9ca3af;margin-right:4px;vertical-align:-1px}
+  .chk.on{background:#111;border-color:#111}
+  .sw{display:inline-block;width:22px;height:22px;border:1px solid #d1d5db}
+  pre{font-size:11px;line-height:1.35}
+</style>
+</head>
+<body class="bg-slate-100 text-gray-900">
+
+<header class="bg-white border-b border-slate-300 px-6 py-4">
+  <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <h1 class="text-lg font-bold">FIL-001 · Guía visual de pruebas</h1>
+    <span class="text-sm text-slate-600">Catálogo de las tiendas: filtros de cada tipo de prenda</span>
+  </div>
+  <div class="text-xs text-slate-500 mt-1">
+    Ramas <code>feature/FIL-001</code>: get-api <code>82dab</code> · stirpe-web <code>8d1f4</code> · derek-web <code>2929f</code> · typer-web <code>b4c1a</code> · u82-web <code>b2a88</code> · factory-web <code>0b226</code>. No es tren. Fuente: <code>qa.md</code> §6.
+  </div>
+  <nav class="flex flex-wrap gap-1 mt-3" id="tabs"></nav>
+</header>
+
+<main class="px-6 py-5 max-w-[1300px]" id="contenido"></main>
+
+<script>
+const API = 'https://api.appget.co/api/v2/stirpe/catalog/intelligent-search/';
+
+// Piezas de pantalla
+const barraPC = (extra, total) => `<div class="px-3 py-2 border-b flex flex-wrap gap-x-3 gap-y-1"><b>Todos los filtros${total ? ' (' + total + ')' : ''}</b>${extra}</div>`;
+const grilla = (n, txt) => `<div class="grid grid-cols-4 gap-1 p-2">${Array.from({length:n}).map(()=>'<div class="bg-slate-200 h-10"></div>').join('')}</div><div class="px-2 pb-2 text-slate-500">${txt}</div>`;
+const panel = (titulo, cuerpo, volver=true) => `<div class="border-l-4 border-slate-800">
+  <div class="flex items-center px-2 py-2 border-b">${volver?'<span class="mr-2">←</span>':''}<b class="flex-1">${titulo}</b><span>✕</span></div>
+  <div class="p-2 space-y-1">${cuerpo}</div>
+  <div class="flex gap-1 p-2 border-t"><span class="flex-1 border border-slate-800 text-center py-1">Borrar filtros</span><span class="flex-1 bg-slate-900 text-white text-center py-1">Ver resultados</span></div></div>`;
+const op = (t, on) => `<div><span class="chk ${on?'on':''}"></span>${t}</div>`;
+const item = (t, sub) => `<div class="flex justify-between border-b py-1"><div>${t}${sub?`<div class="text-[10px] text-emerald-700">${sub}</div>`:''}</div><span>›</span></div>`;
+const url = u => `<div class="bg-slate-50 border-b px-2 py-1 text-[10px] text-slate-500 truncate">${u}</div>`;
+const pc = (u, body) => `<div class="pant pc">${url(u)}${body}</div>`;
+const cel = (u, body) => `<div class="pant cel">${url(u)}${body}</div>`;
+const paso = (tipo, txt, pantalla) => `<div class="flex flex-col gap-2 shrink-0"><div class="flex gap-2 items-start max-w-[300px]"><span class="chip ${tipo==='toca'?'toca':tipo==='ve'?'ve':'err'}">${tipo==='toca'?'toca':tipo==='ve'?'debe verse':'error esperado'}</span><span class="text-sm">${txt}</span></div>${pantalla}</div>`;
+const flecha = '<div class="flecha">→</div>';
+
+const casos = [
+{
+  id:'1', nombre:'1 · Fit (problema original)',
+  para:'Comprobar que en STIRPE › Hombre › Polos el cliente filtra por fit.',
+  preparar:'migracion.sql aplicada y sus 3 verificaciones en cero diferencias; get-api y stirpe-web desplegados. Si acaba de desplegarse, la caché puede tardar hasta 20 min.',
+  pasos:[
+    paso('toca','Abrir stirpe.co › Hombre › Polos. En la barra sale «Fit».', pc('stirpe.co/hombre-polos', barraPC('<span>Marcas</span><span>Tallas</span><span>Colores</span><span>Precios</span><span>…</span><span>Estilo</span><span>Ocasión</span><span class="font-semibold">Fit</span><span>Estampado</span>')+grilla(8,'Listado completo'))),
+    paso('toca','Tocar «Fit»: el panel abre en Fit. Marcar Oversize y tocar «Ver resultados».', pc('stirpe.co/hombre-polos', panel('Fit', op('Ajustado')+op('Regular')+op('Oversize',true)))),
+    paso('ve','La URL queda con ?fit=oversize. La barra dice «Fit (1)» y «Todos los filtros (1)». Solo polos oversize.', pc('stirpe.co/hombre-polos?fit=oversize', barraPC('<span>…</span><span class="font-semibold">Fit (1)</span><span>Estampado</span>',1)+grilla(4,'Solo oversize'))),
+    paso('ve','Copiar la URL en otra pestaña: se ve el mismo listado filtrado.', pc('stirpe.co/hombre-polos?fit=oversize', barraPC('<span class="font-semibold">Fit (1)</span>',1)+grilla(4,'Igual que el paso anterior'))),
+  ],
+  pasa:'La URL lleva ?fit=oversize, los contadores dicen (1) y solo salen polos oversize, también al abrir la URL copiada.',
+  falla:'No sale «Fit», la URL usa ?tipo=, el listado no cambia o la URL copiada muestra todo.',
+  noErr:'Manga no sale en Hombre › Polos: todos los polos con valor son de manga corta (P1). Un producto sin valores de filtro desaparece al filtrar (lo completa FIL-003).',
+  json:`GET ${API}hombre-polos  → result.filters (recortado)
+[ …los 8 de hoy, de "marcas" a "destacado"…,
+  { "filter_type": "multiple", "filter_id": "fit", "title": "Fit",
+    "options": [
+      { "value": "ajustado", "label": "Ajustado", "active": 0, "disabled": 0 },
+      { "value": "regular",  "label": "Regular",  "active": 0, "disabled": 0 },
+      { "value": "oversize", "label": "Oversize", "active": 0, "disabled": 0 } ] },
+  { "filter_type": "multiple", "filter_id": "estampado", "title": "Estampado", "options": [ … ] } ]
+Con ?fit=oversize, la opción oversize trae "active": 1.`
+},
+{
+  id:'2', nombre:'2 · OR dentro, AND entre',
+  para:'Comprobar que dentro de un filtro las opciones suman y entre filtros se recorta, con una sola navegación.',
+  preparar:'STIRPE › Mujer › Vestidos.',
+  pasos:[
+    paso('toca','Abrir «Todos los filtros» › Manga: marcar Corta y Larga. Volver con ←.', pc('stirpe.co/mujer-vestidos', panel('Manga', op('Corta',true)+op('3/4')+op('Larga',true)))),
+    paso('toca','En la lista, Manga muestra lo marcado debajo. Entrar a Largo y marcar Midi.', pc('stirpe.co/mujer-vestidos', panel('Filtros', item('Manga','Corta, Larga')+item('Largo','Midi')+item('Tipo de evento')+item('Escote'), false))),
+    paso('ve','Tocar «Ver resultados»: una sola navegación. «Todos los filtros (3)».', pc('stirpe.co/mujer-vestidos?manga=corta,larga&largo=midi', barraPC('<span>Manga (2)</span><span>Largo (1)</span>',3)+grilla(4,'En la copia de PROD fueron 12 productos'))),
+  ],
+  pasa:'La URL queda ?manga=corta,larga&largo=midi en un solo paso y el listado trae vestidos midi de manga corta o larga.',
+  falla:'La página recarga al marcar cada opción, o el listado trae vestidos de otro largo.',
+  noErr:'',
+  json:''
+},
+{
+  id:'3', nombre:'3 · Listado mixto',
+  para:'Comprobar que en un listado con varios tipos de prenda solo se suman Estilo y Ocasión.',
+  preparar:'STIRPE › Mujer.',
+  pasos:[
+    paso('ve','De los filtros nuevos salen solo Estilo y Ocasión, sin opciones repetidas.', pc('stirpe.co/mujer', barraPC('<span>Marcas</span><span>Tallas</span><span>…</span><span>Destacado</span><span class="font-semibold">Estilo</span><span class="font-semibold">Ocasión</span>')+grilla(8,'Sin Manga, Fit ni Largo'))),
+    paso('toca','Abrir Estilo: cada opción sale una sola vez.', pc('stirpe.co/mujer', panel('Estilo', op('Casual')+op('Urbano')+op('Elegante')))),
+    paso('ve','Escribir a mano /mujer?manga=corta: el listado sale igual que /mujer.', pc('stirpe.co/mujer?manga=corta', barraPC('<span>…</span><span>Estilo</span><span>Ocasión</span>')+grilla(8,'Igual que /mujer: el parámetro se ignora (P4)'))),
+  ],
+  pasa:'Solo Estilo y Ocasión de los nuevos, sin repetidos, y ?manga=corta no cambia el listado.',
+  falla:'Salen Manga, Fit o Largo en /mujer, o una opción aparece dos veces.',
+  noErr:'Si en «Tipo producto» queda un solo tipo de prenda (solo Vestidos), aparecen todos sus filtros: es lo esperado (CA3).',
+  json:`curl -s "${API}mujer" | python3 -c "import sys,json; print([f['filter_id'] for f in json.load(sys.stdin)['result']['filters']])"
+Esperado: los 8 de hoy + 'estilo', 'ocasion'`
+},
+{
+  id:'4', nombre:'4 · Panel por pasos en computador',
+  para:'Comprobar que tocar un filtro de la barra abre el panel derecho en ese filtro.',
+  preparar:'Cualquier listado de STIRPE en computador.',
+  pasos:[
+    paso('toca','Tocar «Colores» en la barra: el panel derecho abre en Colores, muestras en cuadrícula de 4.', pc('stirpe.co/hombre-polos', panel('Colores', '<div class="grid grid-cols-4 gap-1">'+['#000','#fff','#1e3a8a','#b91c1c','#6b7280','#a16207','#166534','#f5f5dc'].map((c,i)=>`<div class="text-center"><span class="sw" style="background:${c};${i===0?'outline:2px solid #111;outline-offset:1px':''}"></span><div class="text-[9px]">${['Negro','Blanco','Azul','Rojo','Gris','Café','Verde','Beige'][i]}</div></div>`).join('')+'</div>'))),
+    paso('toca','Marcar Negro y tocar ←: la lista muestra «Negro» bajo Colores.', pc('stirpe.co/hombre-polos', panel('Filtros', item('Marcas')+item('Tallas')+item('Colores','Negro')+item('Precios')+item('Fit'), false))),
+    paso('ve','«Borrar filtros» quita todo menos ordenar.', pc('stirpe.co/hombre-polos?ordenar=…', barraPC('<span>Colores</span><span>Fit</span>')+grilla(8,'Sin filtros; el orden se conserva'))),
+  ],
+  pasa:'El panel abre directo en el filtro tocado, ← vuelve a la lista con lo marcado, y «Borrar filtros» deja solo ?ordenar=.',
+  falla:'El panel abre en la lista o en otro filtro, o «Borrar filtros» quita también el orden.',
+  noErr:'La burbuja del chat tapa el final de «Ver resultados» en STIRPE: ya pasaba antes.',
+  json:''
+},
+{
+  id:'5', nombre:'5 · Celular',
+  para:'Comprobar el panel por pasos a 390 px.',
+  preparar:'Ventana de 390 px o un teléfono.',
+  pasos:[
+    paso('toca','Tocar «Filtrar»: abre la lista de filtros, no un filtro abierto.', cel('stirpe.co/hombre-polos', '<div class="p-2 border-b"><span class="border px-2 py-1">Filtrar</span></div>'+panel('Filtros', item('Marcas')+item('Tallas')+item('Colores')+item('Fit'), false))),
+    paso('toca','Tocar Tallas: cuadrícula de 4 con ← y ✕ en el encabezado.', cel('stirpe.co/hombre-polos', panel('Tallas', '<div class="grid grid-cols-4 gap-1">'+['XS','S','M','L','XL','XXL'].map(t=>`<span class="border text-center py-1">${t}</span>`).join('')+'</div>'))),
+    paso('ve','Cerrar con ✕ sin cambiar nada: la página no recarga.', cel('stirpe.co/hombre-polos', '<div class="p-2 border-b"><span class="border px-2 py-1">Filtrar</span></div>'+grilla(4,'Mismo listado, sin recarga'))),
+  ],
+  pasa:'«Filtrar» abre la lista; Tallas en cuadrícula con ← y ✕; cerrar sin cambios no recarga.',
+  falla:'«Filtrar» abre un filtro directamente, o ✕ recarga la página.',
+  noErr:'«Ordenar por» sigue en la fila de los atajos, no junto a «Filtrar»: el plan prohíbe tocarlo.',
+  json:''
+},
+{
+  id:'6', nombre:'6 · Las 5 tiendas',
+  para:'Repetir los casos 1 y 5 en DEREK, TYPER, U82 y FACTORY.',
+  preparar:'DEREK /camisetas, TYPER /hombre-camisetas, U82 /tenis. FACTORY no tiene sitio Nuxt en PROD: nuxt build y .output local contra https://api.appget.co/api con STORE_KEY=factory.',
+  pasos:[
+    paso('ve','DEREK, TYPER y U82: la barra empieza con «Todos los filtros» y suma los filtros de la prenda.', pc('derek.co/camisetas', barraPC('<span>Marcas</span><span>Tallas</span><span>…</span><span>Fit</span>')+grilla(8,''))),
+    paso('ve','FACTORY a 1440 px: sin columna izquierda; la grilla ocupa todo el ancho.', pc('localhost · factory /hombre-camisas', barraPC('<span>Tallas</span><span>Colores</span><span>Fit</span>')+'<div class="px-2 py-1 flex gap-1"><span class="border rounded-full px-2">Slim ×</span><span class="underline">Limpiar todo</span></div>'+grilla(8,'Sin aside de filtros'))),
+    paso('toca','FACTORY: tocar «Slim ×» quita solo ese filtro.', pc('localhost · factory /hombre-camisas', barraPC('<span>Fit</span>')+grilla(8,'Los demás filtros siguen marcados'))),
+  ],
+  pasa:'Las 4 tiendas Nuxt y FACTORY se comportan como STIRPE en los casos 1 y 5, y en FACTORY no hay columna izquierda.',
+  falla:'Una tienda sigue con la barra o la columna de antes, o el chip quita todos los filtros.',
+  noErr:'En DEREK la opción sin marcar no dibuja casilla y las tallas salen repetidas: así estaba antes y así llegan de la API.',
+  json:''
+},
+{
+  id:'7', nombre:'7 · Nombres por prenda',
+  para:'Comprobar que cada filtro usa el nombre de la prenda y nunca ?tipo=.',
+  preparar:'Un listado de bolsos, uno de medias y uno de perfumes.',
+  pasos:[
+    paso('ve','Bolsos: «Tipo de bolso», en la URL ?tipo-de-bolso=.', pc('…/bolsos?tipo-de-bolso=…', barraPC('<span class="font-semibold">Tipo de bolso (1)</span>',1)+grilla(4,''))),
+    paso('ve','Medias: «Altura» (?altura=).', pc('…/medias?altura=tobillera', barraPC('<span class="font-semibold">Altura (1)</span>',1)+grilla(4,''))),
+    paso('ve','Perfumes: no sale ningún filtro de notas.', pc('…/perfumes', barraPC('<span>Marcas</span><span>Precios</span><span>…</span>')+grilla(4,'Sin «Notas»'))),
+  ],
+  pasa:'«Tipo de bolso» y «Altura» con su slug, y ningún filtro de notas en perfumes.',
+  falla:'Algún filtro nuevo usa ?tipo= o perfumes muestra notas.',
+  noErr:'',
+  json:`Polos y jeans: filter_id "fit", title "Fit"  ·  Medias: filter_id "altura", title "Altura"
+Bolsos: filter_id "tipo-de-bolso", title "Tipo de bolso"  ·  Ningún filter_id nuevo es "tipo"`
+},
+{
+  id:'R', nombre:'Regresión',
+  para:'Lo de hoy sigue igual.',
+  preparar:'Comparar con lo publicado antes del deploy. Hoy (16-dic) /hombre-polos devuelve 8 filtros, de marcas a destacado.',
+  pasos:[
+    paso('ve','Los 8 filtros de hoy siguen, en el mismo orden, antes de los nuevos.', pc('stirpe.co/hombre-polos', barraPC('<span>Marcas</span><span>Tallas</span><span>Colores</span><span>Precios</span><span>Descuentos</span><span>Categorías</span><span>Colecciones</span><span>Destacado</span>')+grilla(4,''))),
+    paso('ve','«Ordenar por», los atajos y la grilla no cambian.', pc('stirpe.co/hombre-polos', '<div class="px-2 py-2 flex justify-between"><span>Atajos…</span><span>Ordenar por ⇅</span></div>'+grilla(8,''))),
+  ],
+  pasa:'Lo de hoy no cambia y una URL sin filtros nuevos se ve igual que antes.',
+  falla:'Cambia el orden de los filtros de hoy, «Ordenar por» o la grilla.',
+  noErr:'next_page_url pierde la query: ya pasaba en main.',
+  json:''
+}];
+
+function pintar(id){
+  const c = casos.find(x=>x.id===id);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.id===id));
+  document.getElementById('contenido').innerHTML = `
+  ${id==='1' ? antes() : ''}
+  <h2 class="text-base font-bold">${c.nombre}</h2>
+  <p class="text-sm mt-1">${c.para}</p>
+  <p class="text-sm mt-1"><b>Preparar:</b> ${c.preparar}</p>
+  <div class="flex gap-3 overflow-x-auto py-4">${c.pasos.join(flecha)}</div>
+  <div class="grid md:grid-cols-2 gap-3 text-sm">
+    <div class="bg-emerald-50 border border-emerald-200 rounded p-3"><b>Pasa si:</b> ${c.pasa}</div>
+    <div class="bg-red-50 border border-red-200 rounded p-3"><b>Falla si:</b> ${c.falla}</div>
+  </div>
+  ${c.noErr ? `<div class="bg-amber-50 border border-amber-200 rounded p-3 text-sm mt-3"><b>No es error:</b> ${c.noErr}</div>` : ''}
+  ${c.json ? `<div class="mt-3"><div class="text-sm font-semibold mb-1">Respuesta del api</div><pre class="bg-slate-900 text-slate-100 rounded p-3 overflow-x-auto">${c.json.replace(/</g,'&lt;')}</pre></div>` : ''}
+  <p class="text-xs text-slate-500 mt-3">Reportar en la tarjeta: «Caso ${c.id}: pasa» o «Caso ${c.id}: falla» con la tienda, la URL y una captura.</p>`;
+}
+function antes(){
+  return `<section class="bg-white border border-slate-300 rounded p-4 mb-5 text-sm">
+  <b>Antes de empezar</b>
+  <ol class="list-decimal ml-5 mt-2 space-y-1">
+    <li>Correr <code>migracion.sql</code> en <code>baguer_dev</code> y después en <code>baguer_pro</code>, con sus 3 verificaciones (5a–5c). Si alguna no cuadra, no desplegar get-api.</li>
+    <li>Desplegar get-api y después las 5 tiendas. FACTORY se prueba local: <code>npx nuxt build</code> y <code>node .output/server/index.mjs</code> con <code>STORE_KEY=factory</code> contra <code>https://api.appget.co/api</code>.</li>
+    <li>Sin usuario: es el catálogo público. Para celular, 390 px.</li>
+    <li>La respuesta del api se ve con <code>curl</code> en <code>${API}{slug}</code>, en <code>result.filters</code>.</li>
+  </ol></section>`;
+}
+document.getElementById('tabs').innerHTML = casos.map(c=>`<button class="tab text-sm border border-slate-400 rounded px-3 py-1" data-id="${c.id}" onclick="pintar('${c.id}')">${c.nombre}</button>`).join('');
+pintar('1');
+</script>
+</body>
+</html>
