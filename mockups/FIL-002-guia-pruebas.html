@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIL-002 · Guía visual de pruebas · Lista de productos y ficha de producto</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+  .caja{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:14px 16px}
+  .tab{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:14px}
+  .tab.on{background:hsl(161.38 93.55% 30.39%);border-color:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pasa{border-left:4px solid #059669}.falla{border-left:4px solid #dc2626}.ojo{border-left:4px solid #d97706}
+  .rt{outline:3px solid rgba(250,204,21,.95);outline-offset:2px;border-radius:6px}
+  .rv{outline:3px solid rgba(5,150,105,.85);outline-offset:2px;border-radius:6px}
+  .win{width:420px;flex-shrink:0;border:2px solid #a3a3a3;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .barra{background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:6px 10px;font-size:11px;color:#525252}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+  .c-rosa{background:#fce7f3;color:#9d174d}.c-gris{background:#f1f5f9;color:#475569}.c-negro{background:#171717;color:#fff}.c-verde{background:#d1fae5;color:#065f46}
+  .t-toca{background:#fef9c3;color:#854d0e}.t-ver{background:#d1fae5;color:#065f46}.t-err{background:#fee2e2;color:#991b1b}
+  .flecha{align-self:center;font-size:28px;color:#a3a3a3;flex-shrink:0}
+  pre.cod{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table.f{width:100%;font-size:12px;border-collapse:collapse}
+  table.f td,table.f th{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:left;vertical-align:top}
+  table.f th{color:#64748b;font-weight:600}
+  .campo{border:1px solid #d4d4d4;border-radius:6px;padding:4px 8px;font-size:12px;background:#fff}
+  .bloq{background:#f5f5f5;color:#a3a3a3}
+  .btn{display:inline-block;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;background:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pest{font-size:11px;color:#525252;border-bottom:1px solid #e5e5e5;padding-bottom:4px;margin-bottom:8px}
+  .pest b{color:#171717;border-bottom:2px solid hsl(161.38 93.55% 30.39%)}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+<main class="px-6 py-6 md:px-8">
+
+<header>
+  <p class="text-[13px] text-neutral-500">FIL-002 · primero del tren FIL-002 → FIL-003 → FIL-003-1 · resultados en la tarjeta de FIL-002 en Jira</p>
+  <h1 class="text-[24px] font-bold text-neutral-900">Guía visual de pruebas: Lista de productos y ficha de producto en GET</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">Ramas <code>feature/FIL-002</code>: get-api (código <code>14569</code>), get-web (código <code>6a94b</code>) y api-crontab-v2 (código <code>c9ee5</code>). Datos de ejemplo: tenis 134516 y camiseta 135125. La persona «Laura Gómez» y las cifras son de ejemplo.</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="rt px-1">Amarillo</span> = lo que se toca. <span class="rv px-1">Verde</span> = lo que debe verse. Las pantallas siguen el mockup aprobado (<code>FIL-002-ficha-de-producto.html</code>, variante D) y los textos salen del código de la rama.</p>
+</header>
+
+<section class="caja mt-5">
+  <p class="font-bold text-neutral-900">Antes de empezar</p>
+  <ol class="mt-2 list-decimal pl-5 text-[14px] space-y-1">
+    <li><b>SQL</b> (<code>FIL-002/migracion.sql</code>, en este orden): la parte 3a en <code>get</code> y las partes 1 y 2 en <code>baguer_pro</code>, antes de los binarios. La parte 3b en <code>get</code>, después de get-web. Cada parte tiene su verificación comentada debajo (<code>qa.md</code> §3). En DEV ya está todo aplicado: <code>baguer_dev</code> y <code>get_dev</code>.</li>
+    <li><b>Deploy</b> en orden: get-api → get-web → api-crontab-v2.
+<pre class="cod mt-2"># get-web (sin .env en el worktree al correr las pruebas)
+git fetch origin && git checkout feature/FIL-002
+composer install && npm ci && npx vite build
+php artisan test --filter=Productos          # 170 OK
+npx vitest run resources/js/pages/productos  # 144 OK
+
+# get-api
+php artisan test tests/Feature/V2/Stock/StockCalculadoTest.php tests/Unit/V2/Stock
+
+# api-crontab-v2
+vendor/bin/phpunit tests/Unit/ProductSync</pre></li>
+    <li><b>Usuarios (pedirlos):</b> uno con el rol «Supervisor productos» o Admin (casos 1, 2, 3, 5, 6 y 7) y uno con un rol que solo tenga <code>ver_productos</code> (caso 4).</li>
+    <li><b>Dónde se entra:</b> GET › menú <b>Productos › Lista de productos</b>, dirección <code>/productos</code>. Usar un producto de prueba y dejarlo como estaba.</li>
+    <li><b>Dónde ver la respuesta del api:</b> en el navegador, Herramientas de desarrollo › Red: <code>PUT /productos/{sku}/filtros</code>, <code>PUT /productos/{sku}/contenido</code> y <code>GET /productos/{sku}/stock-erp</code>.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+</main>
+<script>
+const W=(barra,html)=>`<div class="win"><div class="barra">${barra}</div><div class="p-3">${html}</div></div>`;
+const chip=(t,c)=>`<span class="chip ${c}">${t}</span>`;
+const paso=(tipo,texto)=>{const m={toca:['t-toca','toca'],ver:['t-ver','debe verse'],err:['t-err','error esperado']}[tipo];return `<p class="mt-2 text-[12px] max-w-[420px]"><span class="chip ${m[0]}">${m[1]}</span> ${texto}</p>`};
+const fila=(f,v,a,cls='')=>`<tr class="${cls}"><td class="font-semibold">${f}</td><td>${v}</td><td>${a}</td></tr>`;
+const tablaF=(filas)=>`<table class="f"><tr><th>Filtro</th><th>Valor</th><th>Quién lo puso por última vez</th></tr>${filas}</table>`;
+const pest=(on)=>`<p class="pest">${['Resumen','Contenido y SEO','Filtros','Colores, tallas y stock','Toda la información'].map(p=>p===on?`<b>${p}</b>`:p).join(' · ')}</p>`;
+const json=(t)=>`<pre class="cod">${t}</pre>`;
+
+const casos=[
+{n:'1',t:'Completar los filtros',para:'Comprobar que guardar un filtro escribe solo ese valor, con el nombre de quien lo guardó.',prep:'Usuario con edición. En DEV: el tenis 134516, que tiene 4 de 5 filtros.',
+ pantallas:[
+  W('/productos',`<p class="text-[13px] font-semibold">Lista de productos</p><p class="mt-1 text-[12px]">Filtros: <span class="rt campo">Incompletos</span></p><table class="f mt-2"><tr><th>SKU</th><th>Producto</th><th>Filtros</th></tr><tr class="rt"><td>134516</td><td>Tenis</td><td>${chip('4 de 5','c-negro')}</td></tr></table>`)+paso('toca','Filtros: «Incompletos» (o «Sin filtros») y abrir un producto.'),
+  W('/productos/134516 › Filtros',pest('Filtros')+tablaF(fila('Estilo','Deportivo','Archivo de Catálogo · 9 dic 2026')+fila('Ocasión','Día a día','Archivo de Catálogo · 9 dic 2026')+fila('Uso','<span class="rt campo">Elegir…</span>','—'))+`<p class="mt-2 text-right text-[12px]">1 cambio sin guardar <span class="rt btn">Guardar cambios</span></p>`)+paso('toca','Poner el valor que falta y «Guardar cambios».'),
+  W('/productos/134516 › Filtros',pest('Filtros')+`<p class="rv text-[12px] p-2 bg-emerald-50">Se guardó 1 cambio: Uso = Entrenar. Un archivo nuevo de Catálogo ya no lo cambia.</p>`+tablaF(fila('Estilo','Deportivo','<span class="rv">Archivo de Catálogo · 9 dic 2026</span>')+fila('Uso','Entrenar','<span class="rv">Laura Gómez · 18 dic 2026 10:42 a. m.</span>'))+`<p class="mt-1 text-[12px]">Filtros ${chip('5 de 5','c-verde')}</p>`)+paso('ver','El aviso de guardado. La pestaña queda en «5 de 5», la fila con el nombre de quien guardó y los demás valores siguen en «Archivo de Catálogo».')],
+ api:`PUT /productos/134516/filtros  → 200
+{ "mensaje": "Se guardó 1 cambio: Uso = Entrenar. Un archivo nuevo de Catálogo ya no lo cambia." }
+
+-- Query A en baguer_pro (qa.md §5)
+producto_sku | filtro_id | opcion_id | origen   | actualizado_por
+134516       | …         | …         | pantalla | Laura Gómez`,
+ pasa:'Sale el aviso, la pestaña dice «N de N» y la query A trae una sola fila nueva con <code>origen = \'pantalla\'</code> y el nombre.',falla:'Cambian el autor o la fecha de filtros que no se tocaron, o la query A trae más filas que las guardadas.',
+ noerror:'Si el producto cambió de tipo de prenda, los filtros salen en blanco con aviso, y al guardar se borran los del tipo anterior. Es así por diseño (D10).'},
+{n:'2',t:'Editar nombre y SEO',para:'Comprobar que los textos se guardan, quedan en el historial y que el contador de SEO avisa sin bloquear.',prep:'Usuario con edición, un producto de prueba. Anotar el nombre actual para devolverlo al final.',
+ pantallas:[
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="text-[12px] text-neutral-500">Nombre en la tienda</p><p class="campo rt">Tenis deportivo blanco</p><p class="mt-2 text-[12px] text-neutral-500">Título SEO</p><p class="campo rt">Tenis deportivo blanco para entrenar todos los días · Stirpe</p><p class="text-[11px] text-pink-700 rv inline-block mt-1">61 de 60 caracteres · Google lo corta</p>`)+paso('toca','Cambiar el nombre y escribir un título SEO de más de 60 caracteres.')+paso('ver','El contador sale en rosa con «Google lo corta», pero «Guardar cambios» sigue activo.'),
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="rv text-[12px] p-2 bg-emerald-50">Se guardaron 2 cambios: Nombre en la tienda y Título SEO.</p>`)+paso('ver','El aviso con los campos que cambiaron.'),
+  W('/productos/134516 › Toda la información',pest('Toda la información')+`<p class="text-[13px] font-semibold">Historial de cambios</p><table class="f"><tr><th>Cuándo</th><th>Quién</th><th>Qué cambió</th><th>Antes</th><th>Después</th></tr><tr class="rv"><td>18 dic 2026 10:50 a. m.</td><td>Laura Gómez</td><td>Nombre en la tienda</td><td>Tenis …</td><td>Tenis deportivo blanco</td></tr><tr class="rv"><td>18 dic 2026 10:50 a. m.</td><td>Laura Gómez</td><td>Título SEO</td><td>—</td><td>Tenis deportivo …</td></tr></table>`)+paso('ver','Una fila por campo, con antes, después, quién y cuándo.')],
+ api:`PUT /productos/134516/contenido  → 200
+{ "mensaje": "Se guardaron 2 cambios: Nombre en la tienda y Título SEO." }
+
+-- Query B en baguer_pro
+producto_sku | campo         | antes | despues                | usuario_nombre
+134516       | meta_title    | —     | Tenis deportivo …      | Laura Gómez
+134516       | producto_slug | …     | Tenis deportivo blanco | Laura Gómez`,
+ pasa:'El historial y la query B muestran una fila por campo, y la dirección de la página del producto en la tienda no cambia.',falla:'El título de más de 60 no deja guardar, falta una fila en el historial o cambia la dirección del producto.',
+ noerror:'El cambio tarda hasta 20 minutos en verse en la tienda, porque el catálogo de get-api guarda sus respuestas ese tiempo.'},
+{n:'3',t:'El nombre sobrevive a la sincronización',para:'Regresión P1: la publicación de api-crontab-v2 ya no reescribe el nombre ni la descripción editados en GET.',prep:'El producto del caso 2 y api-crontab-v2 desplegado. Es la OPS-FIL-002-4.',
+ pantallas:[
+  W('reloj',`<p class="text-[13px]">Esperar una corrida de la publicación de productos (cada 30 min).</p><p class="mt-1 text-[12px] text-neutral-500">El log de la tarea no debe tener errores de <code>shop_productos_cambios</code>.</p>`)+paso('toca','Esperar la corrida después de la hora del caso 2.'),
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="text-[12px] text-neutral-500">Nombre en la tienda</p><p class="campo rv">Tenis deportivo blanco</p>`)+paso('ver','El nombre sigue siendo el editado.'),
+  W('baguer_pro · query C',json(`producto_sku | valor_nuevo            | producto_slug          | se_conserva
+134516       | Tenis deportivo blanco | Tenis deportivo blanco | 1`))+paso('ver','<code>se_conserva = 1</code> en cada fila.')],
+ pasa:'Después de la corrida la query C da <code>se_conserva = 1</code> en todas las filas.',falla:'El nombre vuelve al del ERP, o la tarea de publicación falla en el log.',
+ noerror:'El precio y lo demás que manda el ERP sí se actualizan en la corrida: solo se respetan el nombre y la descripción editados.'},
+{n:'4',t:'Solo consulta',para:'Comprobar que quien no tiene permiso de edición ve todo y no puede guardar.',prep:'Usuario con un rol que solo tenga <code>ver_productos</code>. Ya se hizo en DEV el 18-dic con un rol temporal, ya borrado.',
+ pantallas:[
+  W('/productos',`<p class="rv text-[12px] p-2 bg-neutral-100">Puedes consultar la ficha de cada producto. Para editarla necesitas el permiso de edición.</p><table class="f mt-2"><tr><th>SKU</th><th>Producto</th><th>Filtros</th></tr><tr><td>134516</td><td>Tenis</td><td>${chip('4 de 5','c-negro')}</td></tr></table>`)+paso('ver','El aviso arriba de la lista.'),
+  W('/productos/134516 › Filtros',`<p class="rv text-[12px] p-2 bg-neutral-100">Estás en modo consulta. Para editar necesitas el permiso de edición.</p>`+pest('Filtros')+tablaF(fila('Uso','<span class="campo bloq">—</span>','—'))+`<p class="mt-2 text-right"><span class="chip c-gris">sin botón «Guardar cambios»</span></p>`)+paso('ver','Los controles están deshabilitados y no hay botón para guardar.'),
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="text-[12px] text-neutral-500">Nombre en la tienda</p><p class="campo bloq">Tenis …</p><p class="mt-2 text-[12px] text-neutral-500">Título SEO</p><p class="campo bloq">…</p>`)+paso('ver','Los 4 campos están bloqueados.')],
+ api:`PUT /productos/134516/filtros    → 403
+PUT /productos/134516/contenido  → 403
+(la pantalla dice: «No tienes permiso para editar este producto.»)`,
+ pasa:'El usuario ve la lista y la ficha completas, no puede guardar y los dos PUT devuelven 403.',falla:'Aparece «Guardar cambios», o un PUT responde 200 y escribe.',
+ noerror:'En «Toda la información» se ve el costo también en modo consulta. Así está en el mockup aprobado.'},
+{n:'5',t:'Consultar el ERP',para:'Comprobar el cálculo del carrito contra el ERP y QEC reales. Nunca se ha probado con ellos: es la primera vez.',prep:'get-api desplegado y get-web con <code>API_GET_URL</code>, <code>GET_CLIENT_ID</code> y <code>GET_CLIENT_SECRET</code>. Un producto con stock y, en otra pestaña, el carrito de la tienda con la misma talla.',
+ pantallas:[
+  W('/productos/134516 › Colores, tallas y stock',pest('Colores, tallas y stock')+`<p class="text-[13px] font-semibold">Consultar el ERP en este momento</p><p class="mt-1 text-[12px]">Color <span class="campo rt">Blanco</span> Talla <span class="campo rt">40</span> <span class="rt btn">Consultar</span></p>`)+paso('toca','Elegir color y talla, y luego «Consultar».'),
+  W('/productos/134516 › Colores, tallas y stock',`<table class="f rv"><tr><td>En otras bodegas</td><td class="text-right">7</td></tr><tr><td>Producto exclusivo web (848)</td><td class="text-right">0</td></tr><tr><td>Pedidos pendientes de la tienda</td><td class="text-right">− 1</td></tr><tr><td>Pedidos pendientes en QEC</td><td class="text-right">− 0</td></tr><tr><td>Mínimo que se resta</td><td class="text-right">− 2</td></tr><tr class="font-semibold"><td>Disponible para vender</td><td class="text-right">4</td></tr></table><p class="mt-2 text-[11px] text-neutral-500">Consultado 10:58 a. m. · mismo cálculo del carrito</p>`)+paso('ver','Los seis datos, el detalle por bodega y la hora.'),
+  W('tienda › carrito',`<p class="text-[13px]">Tenis · talla 40</p><p class="text-[12px] text-neutral-500 rv inline-block">Disponible: 4</p>`)+paso('ver','El carrito da el mismo disponible para esa talla.')],
+ api:`GET /productos/134516/stock-erp?color=…&talla=…  (get-web)
+→ get-api GET /api/v2/stock/calculado?sku=134516&color=…&talla=…  → 200
+{
+  "otras_bodegas": 7,
+  "exclusivo_web": { "bodega": "848", "stock": 0 },
+  "pendientes_tienda": 1,
+  "pendientes_qec": 0,
+  "minimo_aplicado": 2,
+  "disponible": 4,
+  "bodegas": [ { "bodega": "…", "stock": 3, "wms": null, "en_transito": null, "cuenta": true }, … ],
+  "minimo_superado": true,
+  …
+}
+Talla que no existe → 404 { "error": "talla_no_encontrada" }
+ERP sin respuesta   → 502 { "error": "erp_sin_respuesta" }`,
+ pasa:'El disponible coincide con el del carrito, y la talla no queda excluida ni el producto despublicado aunque el disponible dé 0.',falla:'El disponible no coincide con el carrito, o después de consultar la talla aparece excluida o el producto despublicado.',
+ noerror:'El stock por bodega de la tabla de arriba es el de la última sincronización, no el de este momento: el del momento es el de «Consultar». Si la bodega 848 tiene stock, el mínimo que se resta es 0.'},
+{n:'6',t:'Errores',para:'Comprobar que un error se dice en pantalla y no daña el resto de la ficha.',prep:'Usuario con edición. Para la segunda parte, get-api detenido o sin salida al ERP en el ambiente de pruebas.',
+ pantallas:[
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="text-[12px] text-neutral-500">Nombre en la tienda</p><p class="campo rt">&nbsp;</p><p class="text-[11px] text-red-700 rv inline-block mt-1">Escribe el nombre en la tienda.</p>`)+paso('err','Con el nombre vacío no guarda y pide el nombre.'),
+  W('/productos/134516 › Colores, tallas y stock',pest('Colores, tallas y stock')+`<p class="rv text-[12px] p-2 bg-red-50 text-red-800">El ERP no respondió. El stock de las otras tablas no cambia: intenta de nuevo en un momento.</p><p class="mt-1 text-right"><span class="btn">Consultar</span></p>`)+paso('err','Con get-api caído, «Consultar» dice el error y deja intentar de nuevo.'),
+  W('/productos/134516 › Resumen',pest('Resumen')+`<p class="text-[12px] rv inline-block">Resumen, fotos y demás pestañas igual que antes</p>`)+paso('ver','El resto de la ficha sigue igual.')],
+ api:`PUT /productos/134516/contenido  { "producto_slug": "" }  → 422
+{ "errors": { "producto_slug": ["Escribe el nombre en la tienda."] } }
+
+GET /productos/134516/stock-erp  → 502 (get-api sin respuesta)`,
+ pasa:'Los dos errores se ven en pantalla y no se guarda nada.',falla:'El nombre vacío se guarda, o la ficha queda en blanco cuando falla el ERP.',
+ noerror:'Más de 10 consultas al ERP en un minuto dan 429 y la pantalla dice «El ERP no respondió…». El texto confunde (P3 abierto), pero el límite está bien.'},
+{n:'7',t:'Cambios sin guardar',para:'Comprobar que la pantalla avisa antes de perder un cambio.',prep:'Usuario con edición.',
+ pantallas:[
+  W('/productos/134516 › Filtros',pest('Filtros')+tablaF(fila('Uso','<span class="rt campo">Entrenar</span>','Cambiado, sin guardar'))+`<p class="mt-2 text-right text-[12px]">1 cambio sin guardar</p>`)+paso('toca','Cambiar un filtro sin guardar y tocar otra pestaña.'),
+  W('aviso',`<p class="text-[14px] font-semibold rv inline-block">Tienes 1 cambio sin guardar</p><p class="mt-1 text-[12px]">Si sales o cambias de pestaña ahora, el cambio se pierde.</p><p class="mt-3 text-right text-[12px]"><span class="campo">Seguir editando</span> <span class="campo">Salir sin guardar</span></p>`)+paso('ver','El aviso con la cantidad de cambios.'),
+  W('/productos/134516 › Contenido y SEO',pest('Contenido y SEO')+`<p class="text-[12px]">Cambió de pestaña; el filtro vuelve a lo guardado.</p>`)+paso('toca','«Salir sin guardar» cambia de pestaña. Si se cierra el aviso, se sigue en Filtros con el cambio.')],
+ pasa:'Sale el aviso y la pestaña no cambia hasta elegir «Salir sin guardar».',falla:'Cambia de pestaña sin avisar y el cambio se pierde.'},
+{n:'R',t:'Regresión',para:'Lo que ya estaba en producción sigue igual.',prep:'Después del deploy de los tres repos.',
+ pantallas:[
+  W('tienda › producto y carrito',`<p class="text-[12px]">Agregar una talla al carrito y pagar hasta el paso de medio de pago.</p>`)+paso('ver','El carrito calcula el stock igual que antes: T1 solo separa el cálculo en partes.'),
+  W('api-crontab-v2 · log',`<p class="text-[12px]">Publicación de productos (cada 30 min) y etiquetado.</p>`)+paso('ver','Corren sin errores; los productos que nadie editó se actualizan como siempre, con precio y nombre del ERP.'),
+  W('GET › menú',`<p class="text-[12px]">Un rol sin el módulo <code>productos.index</code>.</p>`)+paso('ver','No ve «Lista de productos» y <code>/productos</code> no le abre.')],
+ pasa:'Carrito, publicación y menús funcionan como antes del deploy.',falla:'Cambia el disponible del carrito, la publicación falla o un rol sin el módulo entra a la lista.'}
+];
+
+const tabs=document.getElementById('tabs'),caso=document.getElementById('caso');
+function pinta(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  const c=casos[i];
+  caso.innerHTML=`<div class="caja"><p class="text-[13px] text-neutral-500">Caso ${c.n}</p><h2 class="text-[20px] font-bold">${c.t}</h2><p class="text-[14px] mt-1">${c.para}</p><p class="text-[14px] mt-1"><b>Preparar:</b> ${c.prep}</p></div>
+  <div class="mt-4 flex gap-3 overflow-x-auto pb-3">${c.pantallas.map(p=>`<div class="flex flex-col">${p}</div>`).join('<div class="flecha">→</div>')}</div>
+  <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="caja pasa"><b>Pasa si</b><p class="text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="text-[14px]">${c.falla}</p></div></div>
+  ${c.noerror?`<div class="caja ojo mt-3"><b>No es error</b><p class="text-[14px]">${c.noerror}</p></div>`:''}
+  ${c.api?`<div class="caja mt-3"><b>Respuesta del api</b>${json(c.api)}</div>`:''}
+  <div class="caja mt-3 text-[13px] text-neutral-600">Reportar en la tarjeta de FIL-002: «Caso ${c.n}: pasa» o «Caso ${c.n}: falla», con una captura y el SKU.</div>`;
+}
+casos.forEach((c,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=c.n==='R'?'Regresión':`${c.n}. ${c.t}`;b.onclick=()=>pinta(i);tabs.appendChild(b)});
+pinta(0);
+</script>
+</body>
+</html>
