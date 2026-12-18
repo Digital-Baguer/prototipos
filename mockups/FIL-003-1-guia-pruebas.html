@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIL-003-1 · Guía visual de pruebas · Reglas de STIRPE y «La IA ve otra prenda»</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+  .caja{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:14px 16px}
+  .tab{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:14px}
+  .tab.on{background:hsl(161.38 93.55% 30.39%);border-color:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pasa{border-left:4px solid #059669}.falla{border-left:4px solid #dc2626}.ojo{border-left:4px solid #d97706}
+  .rt{outline:3px solid rgba(250,204,21,.95);outline-offset:2px;border-radius:6px}
+  .rv{outline:3px solid rgba(5,150,105,.85);outline-offset:2px;border-radius:6px}
+  .win{width:420px;flex-shrink:0;border:2px solid #a3a3a3;border-radius:10px;background:#fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .barra{background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:6px 10px;font-size:11px;color:#525252}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+  .c-rosa{background:#fce7f3;color:#9d174d}.c-gris{background:#f1f5f9;color:#475569}.c-negro{background:#171717;color:#fff}
+  .t-toca{background:#fef9c3;color:#854d0e}.t-ver{background:#d1fae5;color:#065f46}.t-err{background:#fee2e2;color:#991b1b}
+  .flecha{align-self:center;font-size:28px;color:#a3a3a3;flex-shrink:0}
+  pre.cod{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table.f{width:100%;font-size:12px;border-collapse:collapse}
+  table.f td,table.f th{padding:6px 8px;border-bottom:1px solid #f1f5f9;text-align:left;vertical-align:top}
+  table.f th{color:#64748b;font-weight:600}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+<main class="px-6 py-6 md:px-8">
+
+<header>
+  <p class="text-[13px] text-neutral-500">FIL-003-1 · tren FIL-002 → FIL-003 → FIL-003-1 (un solo PR y un solo deploy) · resultados en la tarjeta de FIL-003-1 en Jira</p>
+  <h1 class="text-[24px] font-bold text-neutral-900">Guía visual de pruebas: textos y filtros con las reglas de STIRPE, y aviso cuando la IA ve otra prenda</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">Ramas: get-web <code>feature/FIL-003-1</code> (código <code>76b82</code>) y api-crontab-v2 <code>feature/FIL-003-1</code> (código <code>751aa</code>). Producto de ejemplo: 838766 (buzo de mujer, tipo Buzos 029) en <code>baguer_dev</code>.</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="rt px-1">Amarillo</span> = lo que se toca. <span class="rv px-1">Verde</span> = lo que debe verse. Las pantallas siguen el mockup aprobado (<code>FIL-003-1-otra-prenda.html</code>); los textos salen del código de la rama.</p>
+</header>
+
+<section class="caja mt-5">
+  <p class="font-bold text-neutral-900">Antes de empezar</p>
+  <ol class="mt-2 list-decimal pl-5 text-[14px] space-y-1">
+    <li><b>SQL:</b> <code>FIL-003/migracion.sql</code>, partes 1, 2 y 3, en <code>baguer_dev</code> (18-dic: falta en las dos bases). FIL-002 y FIL-003-1 ya están aplicados. Verificación en <code>qa.md</code> §5, query 2: 10 filas.</li>
+    <li><b>api-crontab-v2</b> desplegado con <code>ETIQUETADO_ENABLED=false</code>, <code>GEMINI_API_KEY</code> presente y PCRE2 ≥ 10.40 (<code>php -r 'echo PCRE_VERSION;'</code>). Los casos 4 y 5 necesitan una corrida con la tarea encendida en el ambiente de pruebas.</li>
+    <li><b>get-web</b> desplegado.
+<pre class="cod mt-2"># get-web
+git fetch origin && git checkout feature/FIL-003-1
+composer install && npm ci && npm run build
+php -d memory_limit=-1 vendor/bin/phpunit --filter=Productos   # 205 OK
+npx vitest run resources/js/pages/productos                    # 165 OK</pre></li>
+    <li><b>Usuario (solicitarlo):</b> con <code>productos.index</code>.</li>
+    <li><b>Dónde se entra:</b> get-web › Productos › Lista de productos, dirección <code>/productos</code>; la ficha en <code>/productos/{sku}</code>. A 1440 px y a 390 px.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+</main>
+<script>
+const W=(barra,html)=>`<div class="win"><div class="barra">${barra}</div><div class="p-3">${html}</div></div>`;
+const chip=(t,c)=>`<span class="chip ${c}">${t}</span>`;
+const paso=(tipo,texto)=>{const m={toca:['t-toca','toca'],ver:['t-ver','debe verse'],err:['t-err','error esperado']}[tipo];return `<p class="mt-2 text-[12px]"><span class="chip ${m[0]}">${m[1]}</span> ${texto}</p>`};
+const fila=(f,v,a,cls='')=>`<tr><td class="font-semibold">${f}</td><td>${v}</td><td class="${cls}">${a}</td></tr>`;
+const tablaF=(filas)=>`<table class="f"><tr><th>Filtro</th><th>Valor</th><th>Quién lo puso por última vez</th></tr>${filas}</table>`;
+
+const aviso=(sel)=>`<div class="${sel} rounded-lg border border-pink-200 bg-pink-50 p-2 text-[12px] text-pink-900"><p class="font-semibold">La IA ve otra prenda: vestido, pero el tipo de prenda es Buzos.</p><p>No llenó los filtros de Buzos. Corrige el tipo de prenda en el ERP: con la sincronización, la IA llena los filtros del tipo nuevo.</p><p class="mt-1 text-[11px] text-pink-700">IA · 18 dic 2026 5:30 p. m.</p></div>`;
+const casos=[
+{n:'1',t:'Piloto con la llave real',para:'Comprobar que el piloto revisa 25 + 25 productos, da su veredicto y deja los textos para Catálogo.',prep:'Servidor de cron con la rama, tarea apagada y GEMINI_API_KEY real.',
+ pantallas:[
+  W('terminal',`<pre class="cod">CHECKSUM TABLE shop_productos, shop_productos_filtros,
+  shop_productos_filtros_revision, shop_productos_otra_prenda;</pre>`)+paso('toca','Anotar las sumas antes.'),
+  W('terminal',`<pre class="cod">php artisan productos:probar-ia
+<span class="rv">Marcas propias: 25 elegidos de … con valores de Catalogo
+Otras marcas: 25 elegidos de … con valores de Catalogo
+Piloto: APRUEBA, n de 50 productos coinciden en todos sus filtros (se necesitan 45).</span>
+Informe en: …/storage/app/probar-ia/20261218-…</pre>`)+paso('ver','Las dos mitades de 25 y el veredicto. Con menos de 45 dice «Piloto: NO APRUEBA».'),
+  W('productos.csv',`<pre class="cod">SKU,…,"Marca propia",Estado,Veredicto,…,"Título SEO (IA)","Regla rota del título SEO",…
+…,Sí,…,Aprueba,…,"Buzo oversize con capota para hombre Typer | STIRPE",,…</pre>`)+paso('ver','Títulos que empiezan por el tipo y terminan en « | STIRPE». Un texto rechazado trae su regla rota.')],
+ pasa:'Hay veredicto con 50 revisados, los textos están en productos.csv y las sumas de CHECKSUM no cambian.',falla:'Cambia alguna suma, una mitad no llega a 25 o un título no termina en « | STIRPE».',
+ noerror:'«NO APRUEBA» no es un error del código: se ajustan las instrucciones y se repite. No se enciende la tarea.'},
+{n:'2',t:'La IA ve otra prenda: lista y ficha',para:'Comprobar el filtro, el conteo, la columna y el aviso.',prep:'En baguer_dev: INSERT INTO shop_productos_otra_prenda VALUES (\'838766\',\'029\',\'vestido\',NOW());',
+ pantallas:[
+  W('/productos',`<p class="text-[12px] text-neutral-500">Filtros</p><div class="mt-1 border rounded p-2 text-[12px]">Todos<br>Sin filtros<br>Incompletos<br>Completos<br>La IA no pudo confirmar<br><span class="rt">La IA ve otra prenda (1)</span></div>`)+paso('toca','Elegir «La IA ve otra prenda (1)».'),
+  W('/productos?filtros=otra_prenda',`<table class="f"><tr><th>SKU</th><th>Producto</th><th>Filtros</th></tr><tr><td>838766</td><td>Marinett buzo bomber</td><td>${chip('3 de 4','c-negro')}<br><span class="rv text-[11px] text-pink-700">La IA ve: vestido</span></td></tr></table>`)+paso('ver','Solo el producto sembrado, con «La IA ve: vestido» bajo el chip.'),
+  W('/productos/838766 · 1440 px',`${aviso('rv')}<p class="mt-2 text-[12px] text-neutral-500">Resumen · Contenido y SEO · Filtros · …</p>`)+paso('ver','El aviso arriba de las pestañas, a unos 20 px.'),
+  W('/productos/838766 · 390 px',`${aviso('rv')}<div class="mt-2 h-16 rounded bg-neutral-200 text-center text-[11px] leading-[4rem] text-neutral-500">foto</div>`)+paso('ver','En móvil el aviso va antes de la foto.')],
+ pasa:'El conteo es (1), la columna dice «La IA ve: vestido» y la ficha muestra el aviso con la fecha.',falla:'El producto no aparece, el conteo no cuadra o el aviso sale debajo de la foto.',
+ noerror:'El chip de filtros sigue con su cifra: la columna muestra las dos cosas. El conteo respeta el filtro «Publicado».'},
+{n:'3',t:'Categoría corregida en el ERP',para:'Comprobar que el aviso se va cuando cambia el tipo de prenda (criterio 17). La auditoría no lo vio en pantalla.',prep:'Con la anotación del caso 2, en baguer_dev: UPDATE shop_productos SET tipoprenda_id=\'027\' WHERE producto_sku=\'838766\';',
+ pantallas:[
+  W('/productos?filtros=otra_prenda',`<div class="border rounded p-2 text-[12px]"><span class="rv">La IA ve otra prenda (0)</span></div><p class="mt-2 text-[12px] rv inline-block p-1">Sin productos</p>`)+paso('ver','0 filas y conteo (0).'),
+  W('/productos/838766 › Filtros',`<p class="text-[13px] font-semibold">Filtros ${chip('0 de 7','c-negro')}</p>${tablaF(fila('Largo','—','<span class="rv">'+chip('Sin revisar por la IA','c-gris')+'</span>')+fila('Ocasión','—','<span class="rv">'+chip('Sin revisar por la IA','c-gris')+'</span>'))}`)+paso('ver','Sin aviso arriba. Los filtros de Vestidos, «Sin revisar por la IA».')],
+ pasa:'No hay aviso ni conteo, y la pestaña Filtros muestra los filtros de Vestidos sin revisar.',falla:'El aviso sigue saliendo con el tipo nuevo.',
+ noerror:'La fila de shop_productos_otra_prenda no se borra: queda con el tipo viejo y ya no cuenta. Al terminar, devolver el tipo a 029 y borrar la fila sembrada.'},
+{n:'4',t:'Texto rechazado sin volver a pagar',para:'Comprobar que un texto que rompe una regla no se guarda, lo demás sí, y no se pide otra vez.',prep:'Tarea encendida en el ambiente de pruebas; dos corridas seguidas.',
+ pantallas:[
+  W('LogTask138 · corrida 1',`<pre class="cod">Task138 etiquetado {"consultados":50,"completados":…,
+ "fallos":…,"apartados":…,"rechazados":{…},
+ <span class="rv">"con_texto_rechazado":n</span>}</pre>`)+paso('ver','El resumen cuenta aparte los productos con un texto rechazado.'),
+  W('baguer_dev',`<pre class="cod">SELECT producto_sku, motivo FROM shop_productos_ia_apartados
+ WHERE motivo = 'texto_rechazado';
+<span class="rv">838…  texto_rechazado</span></pre>`)+paso('ver','El producto queda apartado. En su ficha, lo demás sí se guardó.'),
+  W('LogTask138 · corrida 2',`<p class="text-[12px] rv inline-block p-1">El SKU apartado no vuelve a pedirse a Gemini.</p>`)+paso('ver','Vuelve solo si cambia su nombre, sus fotos o su tipo.')],
+ pasa:'El texto rechazado queda vacío, los demás campos guardados y el producto no se paga en la corrida siguiente.',falla:'Se guarda un texto que rompe la regla, o el mismo SKU se pide en cada corrida.'},
+{n:'5',t:'Reglas de filtros',para:'Comprobar topes, género y Estilo de la marca.',prep:'Después del piloto o de la primera corrida.',
+ pantallas:[
+  W('producto de hombre › Filtros',`${tablaF(fila('Ocasión','Día a día, Salir de noche','IA · 18 dic 2026')+fila('Tipo de evento','—','<span class="rv">'+chip('La IA no pudo confirmarlo','c-rosa')+'</span>'))}`)+paso('ver','Sin «Ocasión especial» ni Tipo de evento en hombre o Unisex.'),
+  W('producto Derek › Filtros',`${tablaF(fila('Estilo','<span class="rv">Casual</span>','<span class="rv">IA · 18 dic 2026</span>'))}`)+paso('ver','Estilo vacío queda con el de la marca, origen IA. Un vestido de ocasión especial queda en Elegante.')],
+ pasa:'Ningún producto tiene más de 3 Ocasiones, ni Tipo de evento sin Ocasión especial.',falla:'Un producto de hombre con Ocasión especial puesto por la IA.',
+ noerror:'Un Estilo que ya estaba guardado no cambia al de la marca: la IA no pisa valores guardados (FIL-005).'},
+{n:'6',t:'Regresión: lo de una persona no se pisa',para:'Comprobar que las descripciones hechas no cambian.',prep:'Un producto con descripción de la IA anterior o editada por una persona.',
+ pantallas:[
+  W('/productos/{sku} › Contenido y SEO',`<p class="text-[12px] text-neutral-500">Descripción</p><p class="text-[13px] rv">(la misma de antes de la corrida)</p><p class="text-[11px]">Laura Gómez · 15 dic 2026</p>`)+paso('ver','Misma descripción y mismo autor después de la corrida.')],
+ pasa:'La descripción no cambia.',falla:'La IA reescribe una descripción hecha.'},
+{n:'R',t:'Regresión',para:'Lo de FIL-003 sigue igual.',prep:'Usuario con productos.index.',
+ pantallas:[
+  W('/productos/135838',`<p class="text-[12px] text-neutral-500">Resumen · Contenido y SEO · Filtros · …</p><p class="mt-2 text-[12px] rv inline-block p-1">Sin aviso: las pestañas y el lateral arrancan a la misma altura.</p>`)+paso('ver','Un producto sin anotación se ve como en FIL-003.'),
+  W('/productos',`<p class="text-[12px]">Filtros: Sin filtros · Incompletos · Completos · La IA no pudo confirmar</p>`)+paso('ver','Las opciones de FIL-002 y FIL-003 dan los mismos productos.')],
+ pasa:'Ficha y lista se comportan como en FIL-003.',falla:'Sale un aviso o un hueco en un producto sin anotación.'}
+];
+
+const tabs=document.getElementById('tabs'),caso=document.getElementById('caso');
+function pinta(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  const c=casos[i];
+  caso.innerHTML=`<div class="caja"><p class="text-[13px] text-neutral-500">Caso ${c.n}</p><h2 class="text-[20px] font-bold">${c.t}</h2><p class="text-[14px] mt-1">${c.para}</p><p class="text-[14px] mt-1"><b>Preparar:</b> ${c.prep}</p></div>
+  <div class="mt-4 flex gap-3 overflow-x-auto pb-3">${c.pantallas.map(p=>`<div class="flex flex-col">${p}</div>`).join('<div class="flecha">→</div>')}</div>
+  <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="caja pasa"><b>Pasa si</b><p class="text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="text-[14px]">${c.falla}</p></div></div>
+  ${c.noerror?`<div class="caja ojo mt-3"><b>No es error</b><p class="text-[14px]">${c.noerror}</p></div>`:''}
+  <div class="caja mt-3 text-[13px] text-neutral-600">Reportar en la tarjeta de FIL-003-1: «Caso ${c.n}: pasa» o «Caso ${c.n}: falla» con una captura y el SKU.</div>`;
+}
+casos.forEach((c,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=c.n==='R'?'Regresión':`${c.n}. ${c.t}`;b.onclick=()=>pinta(i);tabs.appendChild(b)});
+pinta(0);
+</script>
+</body>
+</html>
