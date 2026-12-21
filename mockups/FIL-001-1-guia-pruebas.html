@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIL-001-1 · Guía visual de pruebas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body{font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .chip{font-size:11px;padding:1px 8px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .toca{background:#e0e7ff;color:#3730a3}.ve{background:#d1fae5;color:#065f46}.err{background:#fee2e2;color:#991b1b}
+  .pant{background:#fff;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;font-size:12px}
+  .pc{width:360px}.cel{width:180px;border:6px solid #111;border-radius:22px}
+  .flecha{align-self:center;font-size:22px;color:#94a3b8}
+  .tab.on{background:#111;color:#fff}
+  .chk{display:inline-block;width:11px;height:11px;border:1px solid #9ca3af;margin-right:4px;vertical-align:-1px}
+  .chk.on{background:#111;border-color:#111}
+  .ic{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:1px solid #d1d5db;font-size:9px;color:#64748b}
+  .ic.on{border:2px solid #111}
+  pre{font-size:11px;line-height:1.35}
+</style>
+</head>
+<body class="bg-slate-100 text-gray-900">
+
+<header class="bg-white border-b border-slate-300 px-6 py-4">
+  <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+    <h1 class="text-lg font-bold">FIL-001-1 · Guía visual de pruebas</h1>
+    <span class="text-sm text-slate-600">Catálogo de las tiendas: panel de filtros con el diseño nuevo de STIRPE</span>
+  </div>
+  <div class="text-xs text-slate-500 mt-1">
+    Ramas <code>feature/FIL-001-1</code> (traen FIL-001): get-api <code>8eda6</code> · stirpe-web <code>4fd6d</code> · derek-web <code>c2984</code> · typer-web <code>6ab8b</code> · u82-web <code>73711</code> · factory-web <code>884b8</code>. Tren FIL-001 → FIL-001-1, un solo deploy. Fuente: <code>qa.md</code> §6. Datos de ejemplo.
+  </div>
+  <nav class="flex flex-wrap gap-1 mt-3" id="tabs"></nav>
+</header>
+
+<main class="px-6 py-5 max-w-[1300px]" id="contenido"></main>
+
+<script>
+const API = 'https://api.appget.co/api/v2/stirpe/catalog/intelligent-search/';
+
+// Piezas de pantalla
+const url = u => `<div class="bg-slate-50 border-b px-2 py-1 text-[10px] text-slate-500 truncate">${u}</div>`;
+const acc = (t, n, abierto, cuerpo='') => `<div class="border-b py-1"><div class="flex justify-between"><b>${t}${n?' '+n:''}</b><span>${abierto?'−':'+'}</span></div>${abierto?`<div class="pt-1 space-y-0.5">${cuerpo}</div>`:''}</div>`;
+const op = (t, on) => `<div><span class="chk ${on?'on':''}"></span>${t}</div>`;
+const col = (...a) => `<div class="w-[120px] shrink-0 pr-2 border-r">${a.join('')}</div>`;
+const tags = (lista, limpiar) => `<div class="flex flex-wrap gap-1 items-center">${lista.map(t=>`<span class="border rounded-full px-2">${t} ✕</span>`).join('')}${limpiar?'<u class="text-slate-600">Limpiar todo</u>':''}</div>`;
+const orden = (t='Relevancia') => `<span class="border px-2 py-0.5">Ordenar por: ${t} ▾</span>`;
+const grilla = (n, txt) => `<div class="grid grid-cols-3 gap-1 pt-2">${Array.from({length:n}).map(()=>'<div class="bg-slate-200 h-9"></div>').join('')}</div><div class="pt-1 text-slate-500">${txt}</div>`;
+const pcCat = (u, columna, arriba, cuerpo) => `<div class="pant pc">${url(u)}<div class="flex p-2 gap-2">${columna}<div class="flex-1"><div class="flex justify-between items-start gap-1">${arriba}</div>${cuerpo}</div></div></div>`;
+const franja = n => `<div class="grid grid-cols-2 border-y text-center"><span class="py-1 border-r font-semibold">Filtrar${n?' ('+n+')':''}</span><span class="py-1">Ordenar por</span></div>`;
+const cel = (u, body) => `<div class="pant cel">${url(u)}${body}</div>`;
+const grupo = (t, items) => `<div class="mt-1"><div class="text-[10px] font-semibold text-slate-500">${t}</div><div class="grid grid-cols-4 gap-1 text-[9px] text-center">${items.map(i=>`<div><span class="ic">${i[1]}</span><div>${i[0]}</div></div>`).join('')}</div></div>`;
+const grupoSin = (t, items) => `<div class="mt-1"><div class="text-[10px] font-semibold text-slate-500">${t}</div><div class="grid grid-cols-2 gap-0.5">${items.map(i=>`<div>○ ${i}</div>`).join('')}</div></div>`;
+const paso = (tipo, txt, pantalla) => `<div class="flex flex-col gap-2 shrink-0"><div class="flex gap-2 items-start max-w-[360px]"><span class="chip ${tipo}">${tipo==='toca'?'toca':tipo==='ve'?'debe verse':'error esperado'}</span><span class="text-sm">${txt}</span></div>${pantalla}</div>`;
+const flecha = '<div class="flecha">→</div>';
+
+const casos = [
+{
+  id:'1', nombre:'1 · Filtrar al instante',
+  para:'Comprobar que en computador la columna filtra sin otro clic y que las etiquetas, «Limpiar todo» y «Ordenar por» funcionan.',
+  preparar:'STIRPE en computador a 1440 px, sin usuario. Hombre › Polos.',
+  pasos:[
+    paso('toca','En la columna, abrir Marcas y marcar «Lacoste».', pcCat('stirpe.co/hombre-ropa-polos', col(acc('Marcas','',true,op('Chevignon')+op('Lacoste'))+acc('Tallas')+acc('Colores')+acc('Precio')), orden(), grilla(6,'Polos sin filtros'))),
+    paso('ve','El listado se recarga solo. Sale «Lacoste ✕» sobre la grilla y el acordeón dice «Marcas 1».', pcCat('stirpe.co/hombre-ropa-polos?marcas=lacoste', col(acc('Marcas','1',true,op('Chevignon')+op('Lacoste',true))+acc('Tallas')+acc('Colores')), tags(['Lacoste'])+orden(), grilla(3,'Solo Lacoste'))),
+    paso('toca','Marcar Negro en Colores: sale «Limpiar todo». Tocarlo.', pcCat('stirpe.co/hombre-ropa-polos?marcas=lacoste&colores=negro', col(acc('Marcas','1')+acc('Colores','1',true,op('Negro',true)+op('Blanco'))), tags(['Lacoste','Negro'],true)+orden(), grilla(3,''))),
+    paso('ve','Vuelve a Polos sin filtros. Si había orden, se conserva.', pcCat('stirpe.co/hombre-ropa-polos', col(acc('Marcas')+acc('Tallas')+acc('Colores')+acc('Precio')), orden(), grilla(6,'Polos sin filtros'))),
+    paso('toca','«Ordenar por: Menor precio» con un filtro marcado: ordena y conserva el filtro. Al bajar, la columna baja con la página.', pcCat('stirpe.co/hombre-ropa-polos?marcas=lacoste&ordenar=…', col(acc('Marcas','1')+acc('Tallas')), tags(['Lacoste'])+orden('Menor precio'), grilla(3,'Más baratos primero, sin scroll propio en la columna'))),
+  ],
+  pasa:'Cada clic en la columna recarga el listado sin otro botón, el número del acordeón cuadra, «Limpiar todo» sale desde 2 etiquetas y el orden conserva los filtros.',
+  falla:'Hace falta «Ver resultados» en computador, el número no cambia, «Limpiar todo» sale con una sola etiqueta o la columna tiene su propia barra de scroll.',
+  noErr:'En Hombre › Polos la columna no trae «Tipo producto»: get-api no lo manda en el listado de un tipo. Se cambia de tipo con los atajos del encabezado (decisión del 20-dic). «Relevancia» y «Lo más nuevo» ordenan igual desde antes.',
+  json:''
+},
+{
+  id:'2', nombre:'2 · Cambiar de tipo (problema original)',
+  para:'Comprobar que al cambiar de tipo de producto se quedan marca, color, precio, descuentos, colecciones y orden, y se borran tallas y filtros del tipo (D12).',
+  preparar:'STIRPE en computador. Abrir la URL con fit, ocasión, talla y marca.',
+  pasos:[
+    paso('toca','Abrir Polos con Fit, Ocasión, Talla M y Chevignon. Tocar el atajo «Jeans» del encabezado.', pcCat('stirpe.co/hombre-ropa-polos?fit=ajustado&ocasion=trabajo&tallas=M&marcas=chevignon', col(acc('Marcas','1')+acc('Tallas','1')+acc('Fit','1')+acc('Ocasión','1')), tags(['Chevignon','M','Ajustado','Trabajo'],true), '<div class="pt-1">Atajos: Polos · <b>Jeans</b> · Camisas</div>'+grilla(3,''))),
+    paso('ve','La URL queda solo con la marca y hay productos.', pcCat('stirpe.co/hombre-ropa-jeans?marcas=chevignon', col(acc('Marcas','1')+acc('Tallas')+acc('Fit')), tags(['Chevignon'])+orden(), grilla(6,'Jeans Chevignon'))),
+    paso('toca','Desde /mujer, con Marca, Talla y Estilo marcados, elegir Jeans en «Tipo producto» de la columna.', pcCat('stirpe.co/mujer?marcas=…&tallas=…&estilo=…', col(acc('Tipo producto','',true,grupo('Prendas inferiores',[['Jeans','jean'],['Faldas','fal']])) + acc('Marcas','1')+acc('Tallas','1')+acc('Estilo','1')), tags(['Marca','Talla','Estilo'],true), grilla(3,''))),
+    paso('ve','Solo queda la marca.', pcCat('stirpe.co/mujer-ropa-jeans?marcas=…', col(acc('Marcas','1')+acc('Tallas')+acc('Fit')), tags(['Marca'])+orden(), grilla(6,'Jeans de esa marca'))),
+  ],
+  pasa:'En los dos caminos la URL nueva solo conserva marcas, colores, precios, descuentos, colecciones y orden, y el listado trae productos.',
+  falla:'La URL nueva lleva tallas, fit, ocasión o estilo, o el listado de Jeans sale vacío.',
+  noErr:'La copia de PROD no tiene jeans Lacoste de hombre: por eso el caso usa Chevignon.',
+  json:''
+},
+{
+  id:'3', nombre:'3 · Tipo producto por grupos',
+  para:'Comprobar los 5 grupos, en orden, con íconos de 4 por fila (CA3, CA8).',
+  preparar:'STIRPE › Mujer en computador. migracion.sql de FIL-001-1 aplicada y CATALOGO_ICONOS_STIRPE=true.',
+  pasos:[
+    paso('ve','«Tipo producto» sale primero y abierto. Los demás acordeones, cerrados.', pcCat('stirpe.co/mujer', col(acc('Tipo producto','',true,
+      grupo('Prendas superiores',[['Blusas','blu'],['Polos','pol'],['Tops','top']])+
+      grupo('Prendas inferiores',[['Jeans','jean'],['Medias','med'],['Ropa interior','int']])+
+      grupo('Enterizos',[['Vestidos','ves'],['Conjuntos','con'],['Pijamas','pij'],['Overoles','ove']])+
+      grupo('Accesorios',[['Bolsos','bol'],['Gafas','gaf']])+
+      grupo('Zapatos',[['Tenis','ten'],['Baletas','👜'],['Mocasines','👜']]))+acc('Marcas')+acc('Tallas')), orden(), grilla(6,''))),
+    paso('ve','Vestidos, Conjuntos, Pijamas y Overoles en Enterizos. Ropa interior y Medias en Prendas inferiores. Baletas y Mocasines con la bolsa. Ninguna imagen rota.', '<div class="pant pc p-3 text-sm space-y-1"><div>Orden fijo: Prendas superiores · Prendas inferiores · Enterizos · Accesorios · Zapatos.</div><div>Un grupo sin tipos en ese listado no sale.</div><div>Un ícono que falta o no carga muestra la bolsa (<code>bag.svg</code>).</div></div>'),
+  ],
+  pasa:'Los 5 grupos salen en ese orden, con los tipos en el grupo indicado y sin imágenes rotas.',
+  falla:'Ropa interior sale en Enterizos o en Superiores, falta un grupo con tipos, o sale una imagen rota.',
+  noErr:'Recién desplegado, la caché de 20 min por URL puede devolver la respuesta vieja sin group: la tienda muestra «Tipo producto» como lista plana. Esperar o probar otra URL. Ropa interior sale del agrupador «Enterizos» del e-commerce: es lo decidido (D14).',
+  json:`GET ${API}mujer  → filtro "subcategorias" (recortado, datos de ejemplo)
+{ "filter_type": "shortcut", "filter_id": "subcategorias", "title": "Tipo producto",
+  "show_icons": true,
+  "options": [
+    { "value": "mujer-blusas",   "label": "Blusas",   "group": "superiores", "icon": "blouses", "active": 0, "disabled": 0 },
+    { "value": "mujer-vestidos", "label": "Vestidos", "group": "enterizos",  "icon": "dresses", "active": 0, "disabled": 0 },
+    { "value": "mujer-baletas",  "label": "Baletas",  "group": "zapatos",    "icon": null,      "active": 0, "disabled": 0 } ] }
+Esperado tras el deploy (copia de PROD, 20-dic): 10 superiores, 7 inferiores, 5 enterizos, 18 accesorios, 6 zapatos.`
+},
+{
+  id:'4', nombre:'4 · Celular',
+  para:'Comprobar la franja «Filtrar | Ordenar por» y que la ✕ cierra sin aplicar (CA6).',
+  preparar:'STIRPE a 390 px, /hombre-ropa.',
+  pasos:[
+    paso('ve','Debajo de las categorías, la franja a todo el ancho. Al bajar, se queda arriba.', cel('stirpe.co/hombre-ropa', '<div class="px-2 py-1 text-[10px]">Polos · Jeans · Camisas</div>'+franja()+grilla(6,'Al bajar, la franja sigue arriba'))),
+    paso('toca','«Filtrar» abre la hoja por pasos. Entrar a Tallas, marcar dos y tocar ✕.', cel('stirpe.co/hombre-ropa', '<div class="flex justify-between px-2 py-1 border-b"><span>←</span><b>Tallas</b><span>✕</span></div><div class="grid grid-cols-3 gap-1 p-2 text-center"><span class="border border-black">S</span><span class="border border-black">M</span><span class="border">L</span></div><div class="grid grid-cols-2 gap-1 p-2 text-[10px] text-center"><span class="border">Borrar filtros</span><span class="bg-black text-white">Ver resultados</span></div>')),
+    paso('ve','La URL no cambia y la franja dice «Filtrar» sin número.', cel('stirpe.co/hombre-ropa', franja()+grilla(6,'Mismo listado'))),
+    paso('ve','Con ?colores=negro, la franja dice «Filtrar (1)».', cel('stirpe.co/hombre-ropa?colores=negro', franja(1)+grilla(4,'Solo negro'))),
+  ],
+  pasa:'La franja queda pegada arriba, la ✕ descarta lo marcado y el número cuenta lo que hay en la URL.',
+  falla:'La franja se va al bajar, la ✕ aplica las tallas o el número no cuadra con la URL.',
+  noErr:'',
+  json:''
+},
+{
+  id:'5', nombre:'5 · Sin íconos (DEREK)',
+  para:'Comprobar que una tienda con los íconos apagados ve los mismos grupos en dos columnas (CA7).',
+  preparar:'DEREK /ropa con CATALOGO_ICONOS_DEREK vacía y config:cache.',
+  pasos:[
+    paso('ve','Los mismos grupos, en dos columnas con círculo de selección y sin íconos. Sin Marcas ni Género (así es DEREK).', pcCat('derek.co/ropa', col(acc('Tipo producto','',true,grupoSin('Prendas superiores',['Camisetas','Buzos','Chaquetas'])+grupoSin('Prendas inferiores',['Jeans','Joggers'])+grupoSin('Accesorios',['Gorras']))+acc('Tallas')+acc('Colores')), orden(), grilla(6,''))),
+  ],
+  pasa:'show_icons llega en false y la tienda pinta los grupos en dos columnas sin íconos.',
+  falla:'Salen íconos, círculos vacíos rotos o una lista sin grupos con la caché ya vencida.',
+  noErr:'Al prender la variable, la tienda tarda hasta 20 min en mostrar los íconos (caché por URL).',
+  json:`curl -s "https://api.appget.co/api/v2/derek/catalog/intelligent-search/ropa" → subcategorias.show_icons
+Esperado: false (con la variable vacía)`
+},
+{
+  id:'6', nombre:'6 · Listado vacío con filtros',
+  para:'Comprobar que un listado con filtros y 0 productos deja la columna y un botón para limpiar.',
+  preparar:'STIRPE /hombre-ropa?colores={un color sin productos en ese listado}.',
+  pasos:[
+    paso('ve','Salen la columna, la etiqueta del color y «Limpiar filtros». No la página 404.', pcCat('stirpe.co/hombre-ropa?colores=…', col(acc('Tipo producto')+acc('Colores','1',true,op('…',true))), tags(['Color'])+orden(), '<div class="py-6 text-center"><div>No hay productos con estos filtros.</div><span class="inline-block border mt-2 px-2">Limpiar filtros</span></div>')),
+    paso('toca','Tocar «Limpiar filtros»: vuelve el listado completo.', pcCat('stirpe.co/hombre-ropa', col(acc('Tipo producto')+acc('Colores')), orden(), grilla(6,'Listado completo'))),
+  ],
+  pasa:'Se ve el aviso con la columna y el botón devuelve el listado.',
+  falla:'Sale la página de «no encontrado» completa o la página en blanco.',
+  noErr:'Un parámetro que no es filtro (?manga=x) con 0 productos deja la página en blanco con estado 200, y solo ?ordenar= con 0 productos sale «NotFound» (SEO-003). Las dos cosas ya pasaban antes.',
+  json:''
+},
+{
+  id:'7', nombre:'7 · Las otras tiendas',
+  para:'Repetir los casos 1 y 4 en TYPER, U82 y FACTORY.',
+  preparar:'TYPER /hombre-ropa, U82 /tenis y FACTORY /hombre-ropa. FACTORY se prueba local: npx nuxt build y node .output/server/index.mjs con STORE_KEY=factory contra https://api.appget.co/api.',
+  pasos:[
+    paso('ve','TYPER y U82: igual que STIRPE, con su estilo. En TYPER, revisar a ojo el color de la selección y del contador (primary-400).', pcCat('typer.co/hombre-ropa?marcas=…', col(acc('Marcas','1',true,op('…',true))+acc('Tallas')), tags(['Marca'])+orden(), grilla(3,''))),
+    paso('ve','FACTORY: vuelve la columna izquierda a 768 y 1280 px. Paginación numerada, «Mostrando 1-36 de N» y banner intactos.', pcCat('factory (local)/hombre-ropa', col(tags(['Marca'])+acc('Marcas','1')+acc('Tallas')), orden(), grilla(6,'Mostrando 1-36 de N · 1 2 3 …'))),
+  ],
+  pasa:'Las 4 tiendas filtran al instante en computador y la franja funciona en celular.',
+  falla:'Una tienda pide «Ver resultados» en computador, la franja no sale en celular o FACTORY pierde su paginación.',
+  noErr:'En FACTORY las etiquetas activas quedan sobre la columna y no sobre la grilla (P2 abierto).',
+  json:''
+},
+{
+  id:'R', nombre:'Regresión',
+  para:'Lo que no cambia sigue igual.',
+  preparar:'Comparar con lo publicado antes del deploy.',
+  pasos:[
+    paso('ve','Los filtros, sus nombres y la query de la URL son los de FIL-001. Las tarjetas de producto no cambian.', pcCat('stirpe.co/hombre-ropa-polos?fit=oversize', col(acc('Fit','1',true,op('Oversize',true))), tags(['Oversize'])+orden(), grilla(6,'Mismas tarjetas'))),
+    paso('ve','Ningún otro filtro trae group, icon ni show_icons (lo comprueba la colección Postman).', '<div class="pant pc p-3 text-sm">Solo el filtro <code>subcategorias</code> trae los campos nuevos.</div>'),
+  ],
+  pasa:'Solo cambia la forma del panel.',
+  falla:'Cambian los filtros, sus nombres, la URL o las tarjetas.',
+  noErr:'',
+  json:''
+}];
+
+function pintar(id){
+  const c = casos.find(x=>x.id===id);
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.id===id));
+  document.getElementById('contenido').innerHTML = `
+  ${id==='1' ? antes() : ''}
+  <h2 class="text-base font-bold">${c.nombre}</h2>
+  <p class="text-sm mt-1">${c.para}</p>
+  <p class="text-sm mt-1"><b>Preparar:</b> ${c.preparar}</p>
+  <div class="flex gap-3 overflow-x-auto py-4">${c.pasos.join(flecha)}</div>
+  <div class="grid md:grid-cols-2 gap-3 text-sm">
+    <div class="bg-emerald-50 border border-emerald-200 rounded p-3"><b>Pasa si:</b> ${c.pasa}</div>
+    <div class="bg-red-50 border border-red-200 rounded p-3"><b>Falla si:</b> ${c.falla}</div>
+  </div>
+  ${c.noErr ? `<div class="bg-amber-50 border border-amber-200 rounded p-3 text-sm mt-3"><b>No es error:</b> ${c.noErr}</div>` : ''}
+  ${c.json ? `<div class="mt-3"><div class="text-sm font-semibold mb-1">Respuesta del api</div><pre class="bg-slate-900 text-slate-100 rounded p-3 overflow-x-auto">${c.json.replace(/</g,'&lt;')}</pre></div>` : ''}
+  <p class="text-xs text-slate-500 mt-3">Reportar en la tarjeta: «Caso ${c.id}: pasa» o «Caso ${c.id}: falla» con la tienda, la URL y una captura.</p>`;
+}
+function antes(){
+  return `<section class="bg-white border border-slate-300 rounded p-4 mb-5 text-sm">
+  <b>Antes de empezar</b>
+  <ol class="list-decimal ml-5 mt-2 space-y-1">
+    <li>El SQL de FIL-001 ya está aplicado. Correr <code>migracion.sql</code> de FIL-001-1 en <code>baguer_dev</code> y después en <code>baguer_pro</code>, entero en una sesión, y revisar sus consultas A, B y C.</li>
+    <li>Poner <code>CATALOGO_ICONOS_STIRPE=true</code> en el <code>.env</code> de get-api y correr <code>php artisan config:cache</code>.</li>
+    <li>Desplegar get-api (FIL-001 + FIL-001-1) y después las 5 tiendas.</li>
+    <li>Sin usuario: es el catálogo público. Computador a 1440 px, celular a 390 px.</li>
+    <li>La respuesta del api se ve con <code>curl</code> en <code>${API}{slug}</code>, en <code>result.filters</code>, o con la colección Postman.</li>
+  </ol></section>`;
+}
+document.getElementById('tabs').innerHTML = casos.map(c=>`<button class="tab text-sm border border-slate-400 rounded px-3 py-1" data-id="${c.id}" onclick="pintar('${c.id}')">${c.nombre}</button>`).join('');
+pintar('1');
+</script>
+</body>
+</html>
