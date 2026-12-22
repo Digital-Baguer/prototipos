@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOGIS-002 · Guía visual de pruebas · Indicadores Logísticos, pestaña Cómo vamos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+  .caja{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:14px 16px}
+  .tab{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:14px}
+  .tab.on{background:hsl(161.38 93.55% 30.39%);border-color:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pasa{border-left:4px solid #059669}.falla{border-left:4px solid #dc2626}.ojo{border-left:4px solid #d97706}
+  .rt{outline:3px solid rgba(250,204,21,.95);outline-offset:2px;border-radius:6px}
+  .rv{outline:3px solid rgba(5,150,105,.85);outline-offset:2px;border-radius:6px}
+  .win{width:470px;flex-shrink:0;border:2px solid #a3a3a3;border-radius:10px;background:#f9fafb;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .win.cel{width:300px;border-radius:22px}
+  .barra{background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:6px 10px;font-size:11px;color:#525252;word-break:break-all}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+  .t-toca{background:#fef9c3;color:#854d0e}.t-ver{background:#d1fae5;color:#065f46}.t-err{background:#fee2e2;color:#991b1b}
+  .flecha{align-self:center;font-size:28px;color:#a3a3a3;flex-shrink:0}
+  .tj{border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:8px 10px}
+  .bt{display:inline-block;border:1px solid #e5e7eb;border-radius:6px;background:#fff;padding:4px 9px;font-size:11px;font-weight:500;color:#374151;white-space:nowrap}
+  .bt.n{background:#171717;color:#fff;border-color:#171717}
+  pre.cod{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table.f{width:100%;font-size:11.5px;border-collapse:collapse;background:#fff}
+  table.f td,table.f th{padding:6px 7px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+  table.f th{color:#6b7280;font-weight:500;font-size:10px;text-transform:uppercase;background:#f9fafb}
+  table.f td:first-child,table.f th:first-child{text-align:left}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+<main class="px-6 py-6 md:px-8">
+
+<header>
+  <p class="text-[13px] text-neutral-500">LOGIS-002 · 21 dic 2026 · nace de <code>master</code>, no depende de otro REQ sin desplegar</p>
+  <h1 class="text-[24px] font-bold text-neutral-900">Guía visual de pruebas: Indicadores Logísticos, pestaña Cómo vamos</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">Rama: get-web <code>feature/LOGIS-002</code> (código <code>38a9d</code>). No hay cambios en otros repos.</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="rt px-1">Amarillo</span> = lo que se toca. <span class="rv px-1">Verde</span> = lo que debe verse. Los textos salen del código de la rama.</p>
+  <p class="mt-2 text-[14px] font-semibold text-amber-800">Las cifras y las ciudades de esta guía son de ejemplo. Las reales, para comparar, están en la tarjeta de Jira y en <code>LOGIS-002-qa.md</code>.</p>
+</header>
+
+<section class="caja mt-5">
+  <p class="font-bold text-neutral-900">Antes de empezar</p>
+  <ol class="mt-2 list-decimal pl-5 text-[14px] space-y-1">
+    <li><b>SQL:</b> no hay. Correr la query 1 de <code>qa.md</code>: Task139 debe estar corriendo cada hora con OK.</li>
+    <li><b>get-web</b> en la rama:
+<pre class="cod mt-2">git fetch origin &amp;&amp; git checkout feature/LOGIS-002
+composer install &amp;&amp; npm ci &amp;&amp; npm run build
+php -d memory_limit=1G vendor/bin/phpunit --filter='Logistica|BloqueLogistica'   # 196 tests OK</pre></li>
+    <li><b>Usuarios (solicitarlos):</b> uno con <code>logistica.indicadores.index</code> y la operación <code>exportar_indicadores_logisticos</code>; otro con un rol de prueba que vea el tablero y no tenga esa operación.</li>
+    <li><b>Dónde se entra:</b> get-web › Logística › Informes › Indicadores Logísticos, dirección <code>/logistica/indicadores</code>.</li>
+    <li><b>Para el caso 8:</b> un teléfono real.</li>
+  </ol>
+</section>
+
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+
+</main>
+<script>
+const W=(barra,html,cel)=>`<div class="win ${cel?'cel':''}"><div class="barra">${barra}</div><div class="p-3 space-y-2">${html}</div></div>`;
+const paso=(tipo,texto)=>{const m={toca:['t-toca','toca'],ver:['t-ver','debe verse'],err:['t-err','error esperado']}[tipo];return `<p class="mt-2 max-w-[470px] text-[12px]"><span class="chip ${m[0]}">${m[1]}</span> ${texto}</p>`};
+const P=(barra,html,tipo,texto,cel)=>W(barra,html,cel)+paso(tipo,texto);
+
+const campo=(t,v,c='')=>`<div><p class="text-[10px] text-gray-500">${t}</p><p class="${c} rounded-md border border-gray-200 bg-white px-2 py-1 text-[11px]">${v}</p></div>`;
+const filtros=({desde='01/11/2026',hasta='30/11/2026',ciudad='Todas',m={}}={})=>`<div class="tj"><div class="grid grid-cols-3 gap-2">${campo('Tienda online','Todas')}${campo('Creado desde',desde,m.f)}${campo('Creado hasta',hasta,m.f)}${campo('Ciudad',ciudad,m.c)}${campo('Transportadora','Todas')}</div><div class="mt-2 flex gap-2"><span class="bt n ${m.b||''}">Buscar</span><span class="bt">Limpiar</span></div><p class="mt-2 text-[10px] text-gray-400">El rango filtra por fecha de creación; hay datos desde el 5 de agosto de 2026</p></div>`;
+const pest=(on,c='')=>`<div class="flex gap-3 overflow-hidden border-b border-gray-200 text-[11px] whitespace-nowrap">${['Cómo vamos','Pedidos por despachar','Pedidos en camino','Alertas'].map(t=>`<span class="pb-1.5 ${t===on?'border-b-2 border-neutral-900 font-semibold text-gray-900 '+c:'text-gray-500'}">${t}</span>`).join('')}</div>`;
+const linea=(a,n,b)=>`<p class="text-[11px] text-gray-500">Pedidos creados del <b>${a}</b>, comparados con los mismos ${n} días justo antes (<b>${b}</b>). Se actualiza cada hora.</p>`;
+const NOV=linea('1 al 30 de noviembre',30,'2 al 31 de octubre');
+const vari=(d,ant,bien)=>d===null?`<p class="text-[11px] text-gray-400">— sin datos del periodo anterior</p>`:`<p class="text-[11px]"><span class="font-medium ${bien?'text-emerald-700':'text-rose-700'}">${d.startsWith('+')?'↑':'↓'} ${d}</span> <span class="text-gray-400">frente a ${ant}</span></p>`;
+const cifra=(t,v,va,pie)=>`<div class="tj"><p class="text-[11px] text-gray-600">${t} <span class="text-gray-400">ⓘ</span></p><p class="text-[20px] font-bold leading-tight">${v}</p>${va}<p class="text-[10px] text-gray-500">${pie}</p></div>`;
+const resumen=(sin,c='')=>`<div class="grid grid-cols-2 gap-2 ${c}">${cifra('Órdenes totales','1.000',sin?vari(null):vari('+11,1 %','900',true),'Pedidos creados en el rango')}${cifra('Entregados','950',sin?vari(null):vari('+10,5 %','860',true),'<b class="text-emerald-700">931 completos</b> · <b class="text-amber-700">19 incompletos</b>')}${cifra('Pendientes de facturar','5',sin?vari(null):vari('+1','4',false),'Menos del 1 % de las órdenes')}${cifra('Cancelados','30',sin?vari(null):vari('+4','26',false),'2,9 % de los que entraron al CRM')}</div>`;
+const KPI=[['Facturados a tiempo','90,5','+1,5 pts','89,0 %','#8b5cf6','900 de 995 facturados','1,5'],['Salieron de bodega a tiempo','90,0','+2,0 pts','88,0 %','#f59e0b','891 de 990 despachados','1,5'],['Llegaron a tiempo con la transportadora','70,0','−2,0 pts','72,0 %','#3b82f6','665 de 950 entregados','3,0'],['On time','96,0','−0,5 pts','96,5 %','#10b981','912 de 950 entregados','4,5'],['In full','98,0','+0,5 pts','97,5 %','#06b6d4','931 de 950 entregados',''],['OTIF','94,0','−0,4 pts','94,4 %','#6366f1','893 de 950 entregados','4,5']];
+const tarjetas=(sin,c='')=>`<div class="grid grid-cols-2 gap-2 ${c}">${KPI.map(([t,v,d,a,col,f,di])=>`<div class="tj"><p class="text-[20px] font-bold leading-tight">${v}<span class="text-[13px] text-gray-500">%</span></p><p class="text-[11px] font-semibold">${t} <span class="font-normal text-gray-400">ⓘ</span></p><div class="my-1.5 h-1.5 rounded-full bg-gray-100"><div class="h-1.5 rounded-full" style="width:${v.replace(',','.')}%;background:${col}"></div></div>${sin?vari(null):vari(d,a,d[0]==='+')}<p class="text-[10px] text-gray-500">${f}${di?` · <b>${di}</b> días en promedio`:''}</p></div>`).join('')}</div>`;
+const barras=(sin,c='')=>`<div class="tj ${c}"><p class="text-[11px] font-semibold">Este periodo frente al anterior</p><div class="mt-2 grid grid-cols-6 gap-1">${KPI.map(([t,v,,a],i)=>{const n=x=>Math.round(parseFloat(x.replace(',','.')));return `<div class="text-center"><div class="flex h-[92px] items-end justify-center gap-0.5"><div class="w-6"><p class="text-[9px]">${n(v)} %</p><div class="rounded-t bg-emerald-500" style="height:${n(v)*.75}px"></div></div><div class="w-6"><p class="text-[9px] text-gray-500">${sin?'—':n(a)+' %'}</p>${sin?'':`<div class="rounded-t bg-slate-300" style="height:${n(a)*.75}px"></div>`}</div></div><p class="mt-1 truncate text-[9px]">${['Facturados','Bodega','Transportadora','On time','In full','OTIF'][i]}</p></div>`}).join('')}</div></div>`;
+const MOT=[['Desiste de la compra',20,'67 %','#3b82f6'],['Referencia en mal estado',4,'13 %','#f59e0b'],['Cliente no tiene cupo',2,'7 %','#f43f5e'],['Referencia no disponible',1,'3 %','#8b5cf6'],['Actualiza estado por proceso de sincronización',1,'3 %','#06b6d4'],['Pedido carga repetido',1,'3 %','#10b981'],['Sospecha de fraude',1,'3 %','#6366f1']];
+const motivos=(c='')=>`<div class="tj ${c}"><p class="text-[11px] font-semibold">Motivos de cancelación · 30 cancelados</p>${MOT.map(([n,q,p,col])=>`<p class="mt-1 flex items-center gap-2 text-[11px]"><span class="h-2 w-2 shrink-0 rounded-full" style="background:${col}"></span><span class="flex-1">${n}</span><b>${q}</b><span class="w-9 text-right text-gray-500">${p}</span></p>`).join('')}</div>`;
+const otif=v=>{const n=parseFloat(v.replace(',','.'));const c=n>=95?['#ecfdf5','#059669']:n>=90?['#fffbeb','#d97706']:['#fff1f2','#e11d48'];return `<span class="rounded-full px-1.5 py-0.5 font-semibold" style="background:${c[0]};color:${c[1]}">${v} %</span>`};
+const tabla=(cab,filas,c='')=>`<div class="overflow-x-auto rounded-lg border border-gray-200 ${c}"><table class="f"><tr>${cab.map(h=>`<th>${h}</th>`).join('')}</tr>${filas.map(f=>`<tr>${f.map((v,i)=>`<td>${i===f.length-1?otif(v):v}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const barraCiu=({vista='Más entregas',excel=true,todas=false,m={}}={})=>`<div class="flex flex-wrap items-center gap-1.5"><b class="text-[12px]">Entregas por ciudad</b>${todas?'<span class="text-[11px] text-gray-500">Todas las ciudades · 20 de 60</span>':['Más entregas','Más lentas'].map(t=>`<span class="bt ${t===vista?'':'!border-transparent !bg-gray-100 !text-gray-500'} ${t===vista?m.v||'':''}">${t}</span>`).join('')}${excel?`<span class="bt ${m.x||''}">↓ Descargar Excel</span>`:''}<span class="bt ${m.t||''}">${todas?'Ver solo las 5 primeras':'Ver todas las ciudades'}</span></div>`;
+const MASENT=[['Ciudad A','200','3,0','97,0 %','99,0 %','96,0'],['Ciudad B','120','2,0','99,0 %','99,0 %','98,0'],['Ciudad C','90','3,5','96,0 %','98,0 %','95,0'],['Ciudad D','70','4,0','93,0 %','99,0 %','92,0'],['Ciudad E','60','3,8','97,0 %','98,0 %','96,0']];
+const LENTAS=[['Ciudad J','7,5','15','88,0 %','100,0 %','88,0'],['Ciudad I','7,0','20','91,0 %','100,0 %','91,0'],['Ciudad H','6,5','25','96,0 %','100,0 %','96,0'],['Ciudad G','6,0','30','92,0 %','100,0 %','92,0'],['Ciudad F','5,0','40','90,0 %','99,0 %','89,0']];
+const CE=['Ciudad','Entregados','Días promedio','On time','In full','OTIF'],CL=['Ciudad','Días promedio','Entregados','On time','In full','OTIF'];
+const toast=(t,d)=>`<div class="rv rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-[11px] text-emerald-900"><b>${t}</b><br>${d}</div>`;
+const quieta=t=>`<div class="tj text-[11px] text-gray-500">Contenido de «${t}», como está hoy.</div>`;
+const inicio=(c='',cols=3)=>`<div class="tj ${c}"><p class="text-[11px] font-semibold">Cómo vamos · últimos 30 días</p><div class="mt-2 grid gap-1.5" style="grid-template-columns:repeat(${cols},1fr)">${[['Órdenes totales','1.000','+11,1 %'],['Bodega a tiempo','90,0 %','+2,0 pts'],['Transportadora a tiempo','70,0 %','−2,0 pts'],['On time','96,0 %','−0,5 pts'],['In full','98,0 %','+0,5 pts'],['OTIF','94,0 %','−0,4 pts']].map(([t,v,d],i)=>`<div class="rounded-lg border border-gray-100 p-1.5 ${i===5?'@otif':''}"><p class="text-[10px] text-gray-500">${t} ⓘ</p><p class="text-[15px] font-bold">${v}</p><p class="text-[10px] ${d[0]==='+'?'text-emerald-700':'text-rose-700'}">${d}</p></div>`).join('')}</div></div>`;
+
+const casos=[
+{n:'1',t:'¿Cumplimos la promesa?',para:'Comprobar que el tablero abre en Cómo vamos y que las cifras de noviembre son las de la base.',prep:'Correr las queries 2 y 3 de qa.md en el mismo momento en que se mira la pantalla.',
+ pantallas:[
+  P('/logistica/indicadores',pest('Cómo vamos','rv')+filtros({desde:'hace 30 días',hasta:'hoy'})+'<p class="text-[11px] text-gray-500">Resumen, indicadores, gráfica, motivos y ciudades…</p>','ver','Sin parámetros abre en Cómo vamos, con los últimos 30 días.'),
+  P('/logistica/indicadores',filtros({m:{f:'rt',b:'rt'}})+pest('Cómo vamos'),'toca','Del 1 al 30 de noviembre, todo lo demás en Todas, y Buscar.'),
+  P('Cómo vamos · noviembre',`<div class="rv p-1">${NOV}</div>`+resumen(false,'rv')+tarjetas(false,'rv'),'ver','La línea de fechas, las cuatro cifras y los seis indicadores: iguales a la query 2. Cancelados: query 3.'),
+  P('Cómo vamos · más abajo',barras(false)+motivos('rv'),'ver','Barras verdes y grises. Los motivos suman lo mismo que Cancelados. Al pasar el cursor por un motivo, el centro de la dona muestra su nombre y su %.')],
+ pasa:'Abre en Cómo vamos y todas las cifras coinciden con las queries 2 y 3 corridas en el mismo momento.',falla:'Abre en otra pestaña, una cifra no coincide o los motivos no suman los cancelados.',
+ noerror:'Órdenes totales no incluye los cancelados. Las cifras no son idénticas a las del CMS, que mide desde la entrada al CRM y redondea a entero. Un pedido de noviembre que se entregue o se cancele después mueve las cifras.',
+ json:`"comoVamos": {
+  "error": false,
+  "rango": {"desde": "2026-11-01", "hasta": "2026-11-30"},
+  "desdeHayDatos": "2026-08-05",
+  "resumen": {"ordenes": 1000, "entregados": 950, "completos": 931, "incompletos": 19, …},
+  "indicadores": [{"clave": "facturacion", "cuenta": 900, "sobre": 995, "porcentaje": 90.5, "promedioDias": 1.5}, …],
+  "anterior": {"rango": {"desde": "2026-10-02", "hasta": "2026-10-31"}, "completo": true, …},
+  "motivos": [{"motivo": "Desiste de la compra", "cantidad": 20}, …]
+}   // cifras de ejemplo`},
+{n:'2',t:'Filtro Ciudad',para:'Comprobar que el filtro Ciudad se aplica a toda la pestaña.',prep:'Noviembre elegido. Query 4 de qa.md.',
+ pantallas:[
+  P('/logistica/indicadores',filtros({ciudad:'Cartagena',m:{c:'rt',b:'rt'}})+pest('Cómo vamos'),'toca','Ciudad = Cartagena y Buscar.'),
+  P('Cómo vamos · Cartagena',NOV+`<div class="rv grid grid-cols-3 gap-2">${[['Órdenes totales','query 4'],['Entregados','query 4'],['On time','query 4']].map(([a,b])=>`<div class="tj"><p class="text-[11px]">${a}</p><p class="text-[13px] font-bold">${b}</p></div>`).join('')}</div>`,'ver','Órdenes, entregados y On time iguales a la query 4.'),
+  P('Entregas por ciudad',barraCiu()+tabla(CE,[['Cartagena','40','5,0','90,0 %','99,0 %','89,0']],'rv'),'ver','Una sola fila, Cartagena, con el OTIF en rojo por estar debajo de 90 %.')],
+ pasa:'Las cifras son las de la query 4 y la tabla trae una sola ciudad.',falla:'Salen otras ciudades o las cifras son las de todas.',
+ noerror:'El filtro solo ofrece ciudades con pedidos en los últimos 90 días. Las demás sí salen en la lista completa y en el Excel.'},
+{n:'3',t:'Entregas por ciudad y Excel',para:'Comprobar las dos listas de cinco, la lista completa y el archivo.',prep:'Noviembre, sin ciudad. Usuario con la operación de exportar. Tener Excel instalado.',
+ pantallas:[
+  P('Entregas por ciudad',barraCiu({vista:'Más lentas',m:{v:'rt'}})+tabla(CL,LENTAS),'toca','«Más lentas»: de más a menos días. Solo ciudades con más de 10 entregas: Chaparral no debe salir.'),
+  P('Entregas por ciudad',barraCiu({m:{t:'rt'}})+tabla(CE,MASENT),'toca','«Ver todas las ciudades».'),
+  P('Todas las ciudades',barraCiu({todas:true,m:{x:'rt'}})+tabla(CE.map((c,i)=>c+(i===1?' ↓':' ↕')),MASENT,'rv')+'<p class="rv inline-block text-[11px] text-gray-500">Mostrando 1–20 de 60</p>','ver','Páginas de 20. Cada encabezado ordena al tocarlo. Chaparral sí está aquí. Después, «Descargar Excel».'),
+  P('entregas-por-ciudad-2026-12-21.xlsx',toast('Descarga lista','entregas-por-ciudad-2026-12-21.xlsx · lo filtrado en pantalla, todas las filas')+tabla(CE,MASENT.map(f=>f.map(v=>v)),'rv'),'ver','Una fila por ciudad, tantas como dice la lista completa. En Excel, días y % se ordenan como números.')],
+ pasa:'La primera de «Más lentas» y el total de ciudades son los de la tarjeta, y el Excel trae todas las filas con números.',falla:'Chaparral sale en «Más lentas», el Excel trae solo la página visible o los % quedan como texto.',
+ noerror:'Las ciudades salen sin tilde («Bogota»): así vienen de la tabla de fletes.'},
+{n:'4',t:'Sin periodo anterior',para:'Comprobar qué se ve cuando el periodo anterior empieza antes del primer día con datos (5 de agosto).',prep:'Ninguna.',
+ pantallas:[
+  P('/logistica/indicadores',filtros({desde:'05/08/2026',hasta:'31/08/2026',m:{f:'rt',b:'rt'}}),'toca','Del 5 al 31 de agosto y Buscar.'),
+  P('Cómo vamos · agosto',linea('5 al 31 de agosto',27,'9 de julio al 4 de agosto')+resumen(true,'rv'),'ver','Cada variación dice «— sin datos del periodo anterior». Las cifras del rango sí salen.'),
+  P('Cómo vamos · más abajo',barras(true,'rv'),'ver','La gráfica solo tiene barras verdes; donde iría la gris hay un «—».')],
+ pasa:'Hay cifras del rango y ninguna comparación.',falla:'Sale un % de variación, un 0 o una barra gris.'},
+{n:'5',t:'Los enlaces viejos no cambian',para:'Comprobar que un enlace guardado antes de este cambio abre la misma pestaña de siempre.',prep:'Pegar la dirección en el navegador.',
+ pantallas:[
+  P('<span class="rt">/logistica/indicadores?estado_despacho=vencido</span>',pest('Pedidos por despachar','rv')+quieta('Pedidos por despachar, filtrado por Vencido'),'ver','Abre Pedidos por despachar, no Cómo vamos.'),
+  P('/logistica/indicadores',pest('Pedidos en camino')+quieta('Pedidos en camino'),'ver','Igual que hoy.'),
+  P('/logistica/indicadores?pestana=alertas',pest('Alertas')+quieta('Alertas'),'ver','Igual que hoy.')],
+ pasa:'El enlace abre Pedidos por despachar con los vencidos, y las otras tres pestañas se ven como antes.',falla:'El enlace abre Cómo vamos o se pierde el filtro.'},
+{n:'6',t:'Sin permiso de exportar',para:'Comprobar que solo descarga quien tiene la operación.',prep:'Usuario con un rol de prueba: ve el tablero y no tiene exportar_indicadores_logisticos. No quitársela a un rol real.',
+ pantallas:[
+  P('Entregas por ciudad · sin la operación',`<div class="rv p-1">${barraCiu({excel:false})}</div>`+tabla(CE,MASENT),'ver','No está «Descargar Excel». Lo demás se ve igual.'),
+  P('POST /logistica/indicadores/exportar','<pre class="cod">{"bloque": "ciudades"}\n\nHTTP 403</pre>','err','La petición directa, con la sesión de ese usuario, responde 403.')],
+ pasa:'No hay botón y el POST responde 403.',falla:'Sale el botón o el POST descarga el archivo.',
+ noerror:'Los tres roles que hoy ven el tablero (Admin, Auxiliar Logístico y Supervisor Logístico) tienen la operación: con ellos el botón sí sale.'},
+{n:'7',t:'Inicio',para:'Comprobar que Inicio muestra lo mismo que la pestaña.',prep:'Fijarse en la tienda elegida en Inicio (arranca en Stirpe).',
+ pantallas:[
+  P('Inicio · bloque Logística',inicio('rv').replace('@otif','rt'),'toca','Anotar las seis cifras y pulsar un indicador, por ejemplo OTIF.'),
+  P('/logistica/indicadores?tiendas[0]=…&pestana=como_vamos',pest('Cómo vamos','rv')+tarjetas(false),'ver','Abre Cómo vamos con la misma tienda y los últimos 30 días. Las cifras son las mismas.')],
+ pasa:'Las seis cifras y sus variaciones son iguales en Inicio y en la pestaña.',falla:'Alguna cifra cambia con la misma tienda y el mismo rango.',
+ noerror:'Si se entra al tablero por el menú, abre en «Todas» las tiendas y las cifras no son las de Inicio: hay que elegir la misma. Medir también cuánto tarda Inicio en el servidor: el bloque suma 5 consultas.'},
+{n:'8',t:'Celular',para:'Comprobar que nada se sale de la pantalla.',prep:'Un teléfono real con sesión en get-web.',
+ pantallas:[
+  P('Cómo vamos',`<div class="tj"><p class="text-[11px] text-gray-500">Resumen de dos en dos y un indicador por fila</p></div>`+cifra('Órdenes totales','1.000',vari('+11,1 %','900',true),'Pedidos creados en el rango'),'ver','La página no se mueve hacia los lados.',true),
+  P('Entregas por ciudad',barraCiu({m:{}})+tabla(CE,MASENT,'rt'),'toca','Deslizar la tabla: se mueve dentro de su tarjeta y se llega hasta OTIF.',true),
+  P('Inicio',inicio('rv',2),'ver','Los indicadores van de dos en dos, sin cifras cortadas.',true)],
+ pasa:'Solo la tabla se desplaza, dentro de su tarjeta.',falla:'La página completa se desplaza hacia los lados o una cifra sale cortada.'},
+{n:'R',t:'Regresión',para:'Comprobar que lo que ya estaba en producción sigue igual.',prep:'Usuario con la operación de exportar.',
+ pantallas:[
+  P('Pedidos por despachar · En camino · Alertas',pest('Pedidos por despachar')+quieta('Pedidos por despachar')+'<span class="bt n rv">↓ Descargar Excel</span>','ver','Tarjetas, listados, detalle y Excel de las tres pestañas como antes.'),
+  P('Inicio · bloque Logística','<div class="tj rv"><p class="text-[11px]">Vencidos en bodega · Excedidos en camino</p><p class="mt-1 text-[11px]">Alertas de hoy</p><p class="mt-1 text-[11px] text-blue-600">Ver tablero logístico</p></div>','ver','Lo que ya tenía el bloque sigue, y sus enlaces abren lo mismo.')],
+ pasa:'Las tres pestañas y el bloque de Inicio se comportan como en producción.',falla:'Cambia una cifra, un listado o un enlace que no es de Cómo vamos.'}
+];
+
+const tabs=document.getElementById('tabs'),caso=document.getElementById('caso');
+function pinta(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  const c=casos[i],nom=c.n==='R'?'Regresión':'Caso '+c.n;
+  caso.innerHTML=`<div class="caja"><p class="text-[13px] text-neutral-500">${nom}</p><h2 class="text-[20px] font-bold">${c.t}</h2><p class="text-[14px] mt-1">${c.para}</p><p class="text-[14px] mt-1"><b>Preparar:</b> ${c.prep}</p></div>
+  <div class="mt-4 flex gap-3 overflow-x-auto p-1 pb-3">${c.pantallas.map(p=>`<div class="flex shrink-0 flex-col">${p}</div>`).join('<div class="flecha">→</div>')}</div>
+  <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="caja pasa"><b>Pasa si</b><p class="text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="text-[14px]">${c.falla}</p></div></div>
+  ${c.noerror?`<div class="caja ojo mt-3"><b>No es error</b><p class="text-[14px]">${c.noerror}</p></div>`:''}
+  ${c.json?`<div class="caja mt-3"><b>Lo que recibe la pantalla (props de Inertia)</b><pre class="cod mt-2">${c.json}</pre></div>`:''}
+  <div class="caja mt-3 text-[13px] text-neutral-600">Reportar en la tarjeta de LOGIS-002: «${nom}: pasa» o «${nom}: falla», con una captura, el rango y los filtros.</div>`;
+}
+casos.forEach((c,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=c.n==='R'?'Regresión':`${c.n}. ${c.t}`;b.onclick=()=>{pinta(i);history.replaceState(null,'','#'+c.n)};tabs.appendChild(b)});
+pinta(Math.max(0,casos.findIndex(c=>'#'+c.n===location.hash)));
+</script>
+</body>
+</html>
