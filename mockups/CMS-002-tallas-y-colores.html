@@ -123,8 +123,8 @@ const nom=k=>N[k]||k;
 const LE=['Derek','Unser','Typer','Derek Lovely','Groggy','Gas','Clover','Scout'];
 const GRU={propias:'Marcas propias',otras:'Otras marcas'},gr=m=>LE.includes(m)?'propias':'otras';
 const nn={'50':'5','60':'6','70':'7','80':'8','90':'9'};
-let GEN={propias:{Zapatos:{...nn},Ropa:{},Accesorios:{}},otras:{Zapatos:{...nn,'05':'10.5','20':'12','125':'12.5','40':'4'},Ropa:{},Accesorios:{}}};
-const CATS=['Zapatos','Ropa','Accesorios'];
+let GEN={propias:{Zapatos:{...nn},Ropa:{},Accesorios:{},Enterizos:{},Maquillaje:{}},otras:{Zapatos:{...nn,'05':'10.5','20':'12','125':'12.5','40':'4'},Ropa:{},Accesorios:{},Enterizos:{},Maquillaje:{}}};
+const CATS=['Zapatos','Ropa','Accesorios','Enterizos','Maquillaje'];
 // r: por revisar · nv: tallas que llegaron nuevas · a: cambios propios de la marca
 let G=[
  {m:'Marca nueva',c:'Zapatos',p:'Tenis casual para mujer',s:'139001',n:4,r:'Marca nueva',t:['35','36','37','38','39','40'],a:{},f:'Hoy'},
@@ -174,15 +174,15 @@ function tarjeta(g){const x=G.indexOf(g),ed=S.ed===x;
   <span class="ml-auto"></span><span class="flex items-center gap-1 text-gray-500">Solo ${g.m}, ${g.c.toLowerCase()} ${tip('Vale para los productos de hoy y los que lleguen después. Al CRM siempre va la talla como llegó.')}</span>
   <button class="btn" data-no>Cancelar</button><button class="btn" style="border-color:#34d399" data-guarda="talla">Guardar</button></div>`:''}</article>`}
 // ---------- Reglas generales: una tarjeta por categoría ----------
-const BASE={Zapatos:[],Ropa:['SS','MM','LL','XX'],Accesorios:['SM','ML']};
+const BASE={Zapatos:[],Ropa:['SS','MM','LL','XX'],Accesorios:['SM','ML'],Enterizos:['SS','MM','LL','SM','ML'],Maquillaje:[]};
 const conRegla=(q,c)=>[...new Set([...BASE[c],...(c==='Zapatos'&&q==='propias'?[]:Object.keys(GEN[q][c])),...Object.keys(GEN[q][c]).filter(k=>GEN[q][c][k]!==nn[k]),...G.filter(g=>g.c===c&&gr(g.m)===q).flatMap(g=>g.t)])].filter(k=>gv(q,c,k)!==k).sort((a,b)=>{const x=parseFloat(gv(q,c,a)),y=parseFloat(gv(q,c,b));return isNaN(x)||isNaN(y)?ORD.indexOf(a)-ORD.indexOf(b):x-y});
-const NUEVAS={Zapatos:['05','10','11','12','135','40'],Ropa:['XSS','28','30','32'],Accesorios:['LXL','UN']};
+const NUEVAS={Zapatos:['05','10','11','12','135','40'],Ropa:['XSS','28','30','32'],Accesorios:['LXL'],Enterizos:['XSS','28','30'],Maquillaje:[]};
 function general(q,c){const ed=S.edg===q+'|'+c,l=ed?Object.keys(S.val).sort((a,b)=>S.ordg.indexOf(a)-S.ordg.indexOf(b)):conRegla(q,c),ex=G.filter(g=>g.c===c&&gr(g.m)===q&&Object.keys(g.a).some(k=>l.includes(k))),mas=NUEVAS[c].filter(k=>!l.includes(k));
  return `<article class="rounded-lg border ${ed?'border-gray-400':'border-gray-200'} bg-white"><div class="flex flex-wrap items-center gap-x-6 gap-y-4 p-4">
   <div class="w-[170px] shrink-0"><div class="font-semibold text-gray-900">${c}</div></div>
-  <div class="min-w-0 flex-1 overflow-x-auto"><div class="flex w-max items-stretch gap-3"><div class="flex flex-col gap-1.5 text-xs text-gray-500"><span class="flex h-[34px] items-center">Si llega</span><span class="flex h-[34px] items-center font-medium text-gray-900">El cliente ve</span></div>
+  <div class="min-w-0 flex-1 overflow-x-auto">${!l.length&&!ed?'<span class="text-sm text-gray-500">Sin reglas: se ven como están en el maestro</span>':''}<div class="flex w-max items-stretch gap-3 ${!l.length?'hidden':''}"><div class="flex flex-col gap-1.5 text-xs text-gray-500"><span class="flex h-[34px] items-center">Si llega</span><span class="flex h-[34px] items-center font-medium text-gray-900">El cliente ve</span></div>
   ${l.map(k=>`<div class="flex flex-col gap-1.5"><span class="cel ll">${k}</span>${ed?`<input class="cel ve ${S.val[k]!==k?'dif':''}" data-val="${k}" value="${esc(S.val[k])}" aria-label="El cliente ve la talla ${k} como">`:`<span class="cel ve dif">${esc(gv(q,c,k))}</span>`}</div>`).join('')}</div></div>
-  ${ed?'':`<button class="btn ml-auto shrink-0" data-edg="${q}|${c}">Cambiar</button>`}</div>
+  ${ed||!l.length?'':`<button class="btn ml-auto shrink-0" data-edg="${q}|${c}">Cambiar</button>`}</div>
  ${ex.length&&!ed?`<div class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-xs text-gray-500">Marcas con su propio cambio ${ex.map(g=>`<button class="chip c-mig" data-marca="${g.m}">${g.m}: ${Object.entries(g.a).map(([k,v])=>`${k} → ${esc(v)}`).join(', ')}</button>`).join('')}</div>`:''}
  ${ed?`<div class="flex flex-wrap items-center gap-3 border-t border-gray-200 px-4 py-3 text-sm">${mas.length?`<select id="mas" style="width:auto" aria-label="Agregar talla"><option value="">Agregar talla…</option>${mas.map(k=>`<option>${k}</option>`).join('')}</select>`:''}<span class="ml-auto"></span><span class="flex items-center gap-1 text-gray-500">${GRU[q]}, ${c.toLowerCase()} ${tip('No toca las marcas que tienen su propio cambio. Al CRM siempre va la talla como llegó.')}</span><button class="btn" data-no>Cancelar</button><button class="btn" style="border-color:#34d399" data-guarda="general">Guardar</button></div>`:''}</article>`}
 function tallas(){if(S.tab==='gen')return S.est==='vacio'?caja('Sin reglas generales','Todas las tallas se ven como llegan.'):`<div class="space-y-7">${Object.keys(GRU).map(q=>`<section class="space-y-3"><h2 class="flex items-center gap-1.5 text-sm font-semibold text-gray-900">${GRU[q]} ${tip(q==='propias'?'Las marcas de Línea Exclusiva: '+LE.join(', ')+'.':'Todas las que no son de Línea Exclusiva. Una marca nueva entra aquí.')}</h2>${CATS.map(c=>general(q,c)).join('')}</section>`).join('')}</div>`;const rev=S.tab==='rev';let l=G.filter(g=>!!g.r===rev);
