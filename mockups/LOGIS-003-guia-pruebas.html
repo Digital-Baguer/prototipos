@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LOGIS-003 · Guía visual de pruebas · Rastreo de guías en Alertas</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html,body{font-family:ui-sans-serif,system-ui,sans-serif;font-size:16px}
+  .caja{border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:14px 16px}
+  .tab{border:1px solid #e2e8f0;background:#fff;color:#334155;border-radius:8px;padding:6px 12px;font-size:14px}
+  .tab.on{background:hsl(161.38 93.55% 30.39%);border-color:hsl(161.38 93.55% 30.39%);color:#fff}
+  .pasa{border-left:4px solid #059669}.falla{border-left:4px solid #dc2626}.ojo{border-left:4px solid #d97706}
+  .rt{outline:3px solid rgba(250,204,21,.95);outline-offset:2px;border-radius:6px}
+  .rv{outline:3px solid rgba(5,150,105,.85);outline-offset:2px;border-radius:6px}
+  .win{width:500px;flex-shrink:0;border:2px solid #a3a3a3;border-radius:10px;background:#f9fafb;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+  .win.cel{width:300px;border-radius:22px}
+  .barra{background:#f5f5f5;border-bottom:1px solid #e5e5e5;padding:6px 10px;font-size:11px;color:#525252;word-break:break-all}
+  .chip{display:inline-block;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600}
+  .t-toca{background:#fef9c3;color:#854d0e}.t-ver{background:#d1fae5;color:#065f46}.t-err{background:#fee2e2;color:#991b1b}
+  .flecha{align-self:center;font-size:28px;color:#a3a3a3;flex-shrink:0}
+  .tj{border:1px solid #e5e7eb;border-radius:10px;background:#fff;padding:8px 10px}
+  .bt{display:inline-block;border:1px solid #e5e7eb;border-radius:6px;background:#fff;padding:4px 9px;font-size:11px;font-weight:500;color:#374151;white-space:nowrap}
+  .bt.n{background:#171717;color:#fff;border-color:#171717}
+  pre.cod{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:10px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;white-space:pre-wrap;word-break:break-word}
+  table.f{width:100%;font-size:11.5px;border-collapse:collapse;background:#fff}
+  table.f td,table.f th{padding:6px 7px;border-bottom:1px solid #f1f5f9;text-align:right;white-space:nowrap}
+  table.f th{color:#6b7280;font-weight:500;font-size:10px;text-transform:uppercase;background:#f9fafb}
+  table.f td:first-child,table.f th:first-child{text-align:left}
+  .g{display:flex;gap:8px;font-size:11.5px;padding-bottom:9px}.g i{width:11px;height:11px;border-radius:99px;border:2px solid #d1d5db;margin-top:3px;flex-shrink:0;background:#fff}
+  .g.u i{background:#171717;border-color:#171717}.g.f i{border:2px dashed #fb7185}.g.f{color:#be123c;font-weight:500}
+  .ros{border:1px solid #fecdd3;background:#fff1f2;color:#be123c;border-radius:8px;padding:6px 9px;font-size:11px}
+</style>
+</head>
+<body class="bg-neutral-50 text-neutral-800">
+<main class="px-6 py-6 md:px-8">
+<header>
+  <p class="text-[13px] text-neutral-500">LOGIS-003 · 22 dic 2026 · nace de <code>master</code>, no depende de otro REQ sin desplegar</p>
+  <h1 class="text-[24px] font-bold text-neutral-900">Guía visual de pruebas: guías que nadie recoge o que se quedaron quietas</h1>
+  <p class="mt-1 text-[14px] text-neutral-600">Rama <code>feature/LOGIS-003</code> en api-crontab-v2 (código <code>cf0bf</code>) y get-web (código <code>3e24d</code>).</p>
+  <p class="mt-2 text-[13px] text-neutral-600"><span class="rt px-1">Amarillo</span> = lo que se toca. <span class="rv px-1">Verde</span> = lo que debe verse. Los textos salen del código de la rama. Los listados se dibujan sin las columnas Tienda y Transportadora, por espacio.</p>
+  <p class="mt-2 text-[14px] font-semibold text-amber-800">Los pedidos, las guías y las cifras son de ejemplo. Las reales se sacan con la query 5 de la tarjeta (también en <code>LOGIS-003-qa.md</code>).</p>
+</header>
+<section class="caja mt-5">
+  <p class="font-bold text-neutral-900">Antes de empezar</p>
+  <ol class="mt-2 list-decimal pl-5 text-[14px] space-y-1">
+    <li><b>SQL:</b> <code>migracion.sql</code> aplicada en <code>baguer_pro</code>. Sin ella la pestaña Alertas falla.</li>
+    <li><b>api-crontab-v2</b> desplegado y una corrida completa de Task154 (query 2 en OK). Antes de esa corrida las dos alertas nuevas salen en 0.</li>
+    <li><b>get-web</b> en la rama:
+<pre class="cod mt-2">git fetch origin &amp;&amp; git checkout feature/LOGIS-003
+composer install &amp;&amp; npm ci &amp;&amp; npm run build
+php -d memory_limit=1G vendor/bin/phpunit tests/Feature/Logistica   # 195 pruebas OK</pre></li>
+    <li><b>Usuarios (solicitarlos):</b> un Supervisor Logístico, que puede cambiar el umbral, y un Auxiliar Logístico, que no puede.</li>
+    <li><b>Dónde se entra:</b> get-web › Logística › Informes › Indicadores Logísticos › Alertas, dirección <code>/logistica/indicadores?pestana=alertas</code>.</li>
+    <li><b>Al terminar:</b> dejar el umbral en 2. Es uno solo para todos.</li>
+  </ol>
+</section>
+<nav id="tabs" class="mt-5 flex flex-wrap gap-2"></nav>
+<section id="caso" class="mt-4"></section>
+</main>
+<script>
+const W=(barra,html)=>`<div class="win"><div class="barra">${barra}</div><div class="p-3 space-y-2">${html}</div></div>`;
+const paso=(tipo,texto)=>{const m={toca:['t-toca','toca'],ver:['t-ver','debe verse'],err:['t-err','error esperado']}[tipo];return `<p class="mt-2 max-w-[500px] text-[12px]"><span class="chip ${m[0]}">${m[1]}</span> ${texto}</p>`};
+const P=(barra,html,tipo,texto)=>W(barra,html)+paso(tipo,texto);
+const URLA='/logistica/indicadores?pestana=alertas';
+const pest=(on,n,c='')=>`<div class="flex gap-3 border-b border-gray-200 text-[11px] whitespace-nowrap">${['Cómo vamos','Pedidos por despachar','Pedidos en camino','Alertas'].map(t=>`<span class="pb-1.5 ${t===on?'border-b-2 border-neutral-900 font-semibold':'text-gray-500'}">${t}${t==='Alertas'?` <span class="chip t-err ${c}">${n} pedidos</span>`:''}</span>`).join('')}</div>`;
+const TJ=[['Guía sin movimiento','40','Más antigua: 8 días sin recoger'],['Guía quieta','25','Más tiempo quieta: 11 días'],['Pedido vencido sin despachar','10','Más antiguo: 12 días desde la compra'],['Incumple promesa de entrega','15','Mayor atraso: 8 días'],['Próximo a incumplir promesa','30','12 hoy · 18 mañana']];
+const tarjetas=(marca,c='rv',q='25')=>`<div class="grid grid-cols-3 gap-2">${TJ.map(([t,n,p],i)=>`<div class="tj ${i===marca?c:''}"><p class="text-[11px] font-semibold">${t}</p><p class="text-[19px] font-bold leading-tight">${i===1?q:n} <span class="text-[10px] font-normal text-gray-500">pedidos</span></p><p class="text-[10px] text-gray-500">${p}</p></div>`).join('')}</div>`;
+const lista=(t,n,regla,cab,filas,o={})=>`<div class="tj"><div class="flex items-center gap-2"><b class="text-[12px]">${t}</b><span class="chip t-err">${n} pedidos</span><span class="bt n ml-auto ${o.x||''}">↓ Descargar Excel</span></div><p class="mt-1 text-[10px] text-gray-500">${regla}</p>${o.u||''}<div class="mt-2 overflow-x-auto ${o.c||''}"><table class="f"><tr>${cab.map(h=>`<th>${h}</th>`).join('')}</tr>${filas.map((f,i)=>`<tr>${f.map(v=>`<td>${v}</td>`).join('')}<td><span class="bt ${o.d&&!i?'rt':''}">Ver detalle</span></td></tr>`).join('')}</table></div></div>`;
+const R1='La guía se generó hace más de 1 día y la transportadora todavía no la recoge (no tiene ningún escaneo). Se cuenta en días calendario: la guía del viernes aparece el domingo. Solo transportadoras.';
+const R2=n=>`La transportadora ya la recogió, no ha llegado a un estado final y su último movimiento tiene más de ${n} días. Primero las que llevan más tiempo quietas.`;
+const F1=[['#100001','900000001','14 dic 2026','8'],['#100002','900000002','15 dic 2026','7'],['#100003','800000003','17 dic 2026','5']];
+const F2=[['#100011','900000011','EN TRANSPORTE<br>· 11 dic 2026','11'],['#100012','800000012','SALIO A CIUDAD DESTINO<br>· 13 dic 2026','9']];
+const C1=['Pedido','Guía','Guía desde','Días sin recoger',''],C2=['Pedido','Guía','Último movimiento','Días quieta',''];
+const umb=(n,btn=true,m='')=>`<p class="mt-2 rounded bg-gray-50 p-2 text-[11px] text-gray-600">Umbral: <b class="${m}">más de ${n} días</b> sin movimiento ${btn?`<span class="bt ${btn===true?'':btn}">Cambiar</span>`:''}<br><span class="text-gray-400">Lo cambian quienes editan los tiempos de entrega por ciudad.</span></p>`;
+const edita=(v,err)=>`<div class="mt-2 rounded bg-gray-50 p-2 text-[11px] text-gray-600">Mostrar guías con más de <span class="bt rt">${v}</span> días sin movimiento <span class="bt n rt">Guardar</span> <span class="bt">Cancelar</span><p class="text-gray-400">Aplica para todos y para todas las transportadoras.</p>${err?`<p class="rv mt-1 text-rose-700">${err}</p>`:''}</div>`;
+const mov=(t,f,r,c='')=>`<div class="g ${c}"><i></i><div>${t}${r?' <span class="chip t-ver rv">Recogida</span>':''}${f?`<br><span class="text-gray-500 font-normal">${f}</span>`:''}</div></div>`;
+const linea=(movs,aviso='',pie='Consultado hoy a las 11:00 a. m.')=>`<div class="tj"><p class="text-[12px] font-semibold mb-2">Línea de tiempo de la guía</p>${aviso}<div class="mt-2">${movs}</div>${pie?`<p class="text-[10px] text-gray-400">Movimientos tal como los reporta la transportadora. ${pie}</p>`:''}</div>`;
+const COORD=mov('A RECIBIR POR COORDINADORA','Sin fecha reportada')+mov('EN TERMINAL ORIGEN','10 dic · 6:05 p. m.',true)+mov('EN TRANSPORTE','11 dic · 7:46 p. m.',false,'u');
+const chips=(c='')=>`<div class="tj"><p class="text-[12px] font-semibold">Alertas de hoy</p><div class="mt-2 flex flex-wrap gap-1.5">${TJ.map(([t,n],i)=>`<span class="chip ${i===4?'bg-gray-100 text-gray-700':'t-err'} ${i===1?'rt':''}">${t} · ${n}</span>`).join('')}</div></div>`;
+
+const casos=[
+{n:'1',t:'Guías que nadie ha recogido',para:'Comprobar que «Guía sin movimiento» ya trae su cifra y es la de la base.',prep:'Correr la query 5 en el mismo momento en que se mira la pantalla, sin filtros.',
+ pantallas:[P(URLA,pest('Alertas','90')+tarjetas(0,'rt'),'toca','La tarjeta «Guía sin movimiento». Ya no dice «—».'),
+  P(URLA+'&alerta=guia_sin_movimiento',lista('Guía sin movimiento','40',R1,C1,F1,{c:'rv'}),'ver','La cantidad es <code>sin_movimiento</code> de la query 5. Arriba, la que lleva más días sin recoger.')],
+ pasa:'La cantidad coincide con la query y el listado va de más a menos días.',falla:'Sale «—», la cantidad no coincide o hay pedidos de mensajería propia.',
+ noerror:'Una guía que nunca respondió no sale aquí: no se sabe si la recogieron. Las de más de 30 días ya no se consultan, pero siguen contando hasta los 90.'},
+{n:'2',t:'Guías quietas y Excel',para:'Comprobar la alerta nueva y su archivo.',prep:'Query 5 a mano. Usuario que pueda descargar.',
+ pantallas:[P(URLA,tarjetas(1,'rt'),'toca','La tarjeta «Guía quieta».'),
+  P(URLA+'&alerta=guia_quieta',lista('Guía quieta','25',R2(2),C2,F2,{u:umb(2),c:'rv',x:'rt'}),'ver','La cantidad es <code>quieta</code> de la query 5. Cada fila dice el último movimiento y su día. Después, «Descargar Excel».'),
+  P('alertas-guia-quieta-2026-12-22.xlsx','<div class="overflow-x-auto rv"><table class="f"><tr><th>Pedido</th><th>Tienda</th><th>Guía</th><th>Transportadora</th><th>Último movimiento</th><th>Días quieta</th></tr><tr><td>100011</td><td>Stirpe</td><td>900000011</td><td>Coordinadora</td><td>EN TRANSPORTE · 11 dic 2026</td><td>11</td></tr><tr><td>100012</td><td>Derek</td><td>800000012</td><td>Servientrega</td><td>SALIO A CIUDAD DESTINO · 13 dic 2026</td><td>9</td></tr></table></div>','ver','Todas las filas de la alerta, no solo la página que se ve.')],
+ pasa:'La cantidad coincide con la query y el Excel trae esa misma cantidad de filas.',falla:'La cantidad no coincide o el Excel trae solo 20 filas.'},
+{n:'3',t:'Línea de tiempo',para:'Comprobar el historial de una guía recogida y de una sin recoger.',prep:'Un pedido de cada alerta.',
+ pantallas:[P('Listado',lista('Guía quieta','25',R2(2),C2,F2,{d:true}),'toca','«Ver detalle».'),
+  P('Pedido #100011',linea(COORD+mov('Quieta hace 11 días','',false,'f rv')),'ver','Del movimiento más viejo al más nuevo. Un solo «Recogida», en el primer escaneo.'),
+  P('Pedido #100001',linea(mov('A RECIBIR POR COORDINADORA','Sin fecha reportada',false,'u')+mov('Sin recogida hace 8 días','',false,'f rv')),'ver','Sin escaneos no hay etiqueta «Recogida».')],
+ pasa:'El orden es correcto y los días del final son los del listado.',falla:'Los movimientos salen desordenados, hay dos «Recogida» o los días no coinciden.',
+ noerror:'«Sin fecha reportada» es normal: Coordinadora manda «A RECIBIR» sin fecha. Si manda el día sin hora, se ve solo el día.',
+ json:`GET /logistica/indicadores/alertas/100011?alerta=guia_quieta
+
+"rastreo": {
+  "situacion": "al_dia",
+  "motivoCierre": null,
+  "movimientos": [
+    {"fecha": null, "precision": "sin_fecha", "descripcion": "A RECIBIR POR COORDINADORA", "recogida": false},
+    {"fecha": "2026-12-10 18:05:00", "precision": "hora", "descripcion": "EN TERMINAL ORIGEN", "recogida": true}, …
+  ],
+  "diasSinRecogida": null,
+  "diasQuieta": 11,
+  "consultadoEn": "2026-12-22 11:00:12", "resultado": "ok", "consultadoOkEn": "2026-12-22 11:00:12"
+}   // datos de ejemplo`},
+{n:'4',t:'Cambiar el umbral',para:'Comprobar que el umbral se guarda, recalcula la alerta y vale para todos.',prep:'Supervisor Logístico. Otro usuario con sesión abierta.',
+ pantallas:[P('Guía quieta',lista('Guía quieta','25',R2(2),C2,F2,{u:umb(2,'rt')}),'toca','«Cambiar».'),
+  P('Guía quieta','<div class="tj">'+edita('31','El umbral debe ser un número entero de 1 a 30.')+'</div>','err','Escribir 31 y Guardar: sale el mensaje y no se guarda.'),
+  P('Guía quieta','<div class="tj">'+edita('4')+'</div>','toca','Escribir 4 y Guardar.'),
+  P('Guía quieta',tarjetas(1,'rv','18')+lista('Guía quieta','18',R2(4),C2,F2,{u:umb(4,true,'rv')}),'ver','La cantidad baja o queda igual y el texto dice 4. El otro usuario ve 4 al recargar.')],
+ pasa:'31 se rechaza, 4 se guarda y el otro usuario lo ve.',falla:'Se guarda 31, la cantidad sube o el otro usuario sigue viendo 2.',
+ noerror:'Enter guarda y Escape cancela. Volver a dejarlo en 2.',
+ json:`PUT /logistica/indicadores/alertas/umbral-guia-quieta
+{"dias": 4}    → 204, sin cuerpo
+{"dias": 31}   → 422
+{"message": "El umbral debe ser un número entero de 1 a 30.",
+ "errors": {"dias": ["El umbral debe ser un número entero de 1 a 30."]}}`},
+{n:'5',t:'Sin permiso para el umbral',para:'Comprobar que solo lo cambia quien edita los tiempos de entrega por ciudad.',prep:'Auxiliar Logístico.',
+ pantallas:[P('Guía quieta · Auxiliar',lista('Guía quieta','25',R2(2),C2,F2,{u:umb(2,false,'rv')}),'ver','Se lee el umbral y no está «Cambiar».'),
+  P('PUT …/alertas/umbral-guia-quieta','<pre class="cod">{"dias": 4}\n\nHTTP 403</pre>','err','La petición directa, con la sesión de ese usuario, responde 403.')],
+ pasa:'No hay botón y el PUT responde 403.',falla:'Sale el botón o el umbral cambia.'},
+{n:'6',t:'Consulta fallida',para:'Comprobar que una falla de la transportadora se avisa y no borra lo guardado.',prep:'Buscar un pedido con <code>consulta_resultado = \'fallo\'</code> en <code>logis_guia_estado</code>.',
+ pantallas:[P('Pedido #100011',linea(COORD+mov('Quieta hace 11 días','',false,'f'),'<p class="ros rv">La transportadora no respondió en la última consulta (11:00 a. m.). Se muestra lo guardado a las 10:00 a. m.</p>','Consultado hoy a las 10:00 a. m.'),'ver','Aviso rosa con la hora de la falla. El historial sigue.'),
+  P('Pedido #100020',linea('','<p class="ros rv">La transportadora no respondió en la última consulta (11:00 a. m.). Todavía no hay movimientos guardados.</p>',''),'ver','Si nunca respondió, lo dice y no inventa días.')],
+ pasa:'Sale el aviso y se conserva el historial que hubiera.',falla:'El historial desaparece o no hay aviso.',
+ noerror:'Dos pedidos conocidos fallan siempre porque su guía es de otra transportadora (están en qa.md §7). Tras una caída larga, solo las guías que alcanzaron a consultarse muestran el aviso.'},
+{n:'7',t:'Cambiar de pestaña mientras guarda',para:'Comprobar que la cifra de Alertas se actualiza aunque ya se esté en otra pestaña.',prep:'Supervisor Logístico, en «Guía quieta».',
+ pantallas:[P('Guía quieta','<div class="tj">'+edita('5')+'</div>','toca','Guardar 5 y pasar enseguida a Pedidos por despachar.'),
+  P('/logistica/indicadores',pest('Pedidos por despachar','80','rv')+'<div class="tj text-[11px] text-gray-500">Pedidos por despachar, como está hoy.</div>','ver','El número de Alertas cambia solo, sin recargar.'),
+  P('Menú','<div class="tj text-[12px]"><span class="rt px-1">Dashboard</span></div>','toca','Pulsar Dashboard: abre al primer clic.')],
+ pasa:'La cifra cambia sola y el menú responde al primer clic.',falla:'Queda la cifra vieja o el menú no responde.',noerror:'Volver a dejar el umbral en 2.'},
+{n:'8',t:'Inicio',para:'Comprobar las cinco cifras de «Alertas de hoy».',prep:'Fijarse en la tienda elegida: Inicio arranca en Stirpe.',
+ pantallas:[P('Inicio · bloque Logística',chips(),'toca','Pulsar cada una, por ejemplo «Guía quieta».'),
+  P(URLA+'&alerta=guia_quieta',pest('Alertas','90')+tarjetas(1,'rv'),'ver','Abre esa alerta con la misma tienda y la misma cantidad.')],
+ pasa:'Las cinco cantidades son iguales en Inicio y en la pestaña.',falla:'Falta una cifra, sale «—» o el enlace abre otra alerta.',
+ noerror:'Desde el menú, el tablero abre en todas las tiendas. Para comparar, elegir la misma.'},
+{n:'R',t:'Regresión',para:'Comprobar que lo que ya estaba en producción sigue igual.',prep:'Query 6 corrida antes y después del deploy.',
+ pantallas:[P('Las otras pestañas',pest('Pedidos por despachar','90')+'<div class="tj rv text-[11px]">Cómo vamos, Pedidos por despachar y Pedidos en camino: tarjetas, listados y Excel como antes.</div>','ver','Los vencidos solo cambian por pedidos nuevos o despachados.'),
+  P(URLA,tarjetas(-1),'ver','Las tres alertas que ya existían conservan su regla y su cantidad.')],
+ pasa:'Las otras pestañas y las tres alertas anteriores se comportan como en producción.',falla:'Cambia una cifra o un listado que no es de las alertas nuevas.'}
+];
+
+const tabs=document.getElementById('tabs'),caso=document.getElementById('caso');
+function pinta(i){
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('on',i===j));
+  const c=casos[i],nom=c.n==='R'?'Regresión':'Caso '+c.n;
+  caso.innerHTML=`<div class="caja"><p class="text-[13px] text-neutral-500">${nom}</p><h2 class="text-[20px] font-bold">${c.t}</h2><p class="text-[14px] mt-1">${c.para}</p><p class="text-[14px] mt-1"><b>Preparar:</b> ${c.prep}</p></div>
+  <div class="mt-4 flex gap-3 overflow-x-auto p-1 pb-3">${c.pantallas.map(p=>`<div class="flex shrink-0 flex-col">${p}</div>`).join('<div class="flecha">→</div>')}</div>
+  <div class="grid md:grid-cols-2 gap-3 mt-3"><div class="caja pasa"><b>Pasa si</b><p class="text-[14px]">${c.pasa}</p></div><div class="caja falla"><b>Falla si</b><p class="text-[14px]">${c.falla}</p></div></div>
+  ${c.noerror?`<div class="caja ojo mt-3"><b>No es error</b><p class="text-[14px]">${c.noerror}</p></div>`:''}
+  ${c.json?`<div class="caja mt-3"><b>Respuesta del servidor</b><pre class="cod mt-2">${c.json}</pre></div>`:''}
+  <div class="caja mt-3 text-[13px] text-neutral-600">Reportar en la tarjeta de LOGIS-003: «${nom}: pasa» o «${nom}: falla», con una captura, la alerta y los filtros.</div>`;
+}
+casos.forEach((c,i)=>{const b=document.createElement('button');b.className='tab';b.textContent=c.n==='R'?'Regresión':`${c.n}. ${c.t}`;b.onclick=()=>{pinta(i);history.replaceState(null,'','#'+c.n)};tabs.appendChild(b)});
+pinta(Math.max(0,casos.findIndex(c=>'#'+c.n===location.hash)));
+</script>
+</body>
+</html>
