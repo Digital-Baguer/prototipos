@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>RS-004 · Guía visual de pruebas</title>
+<meta name="viewport" content="width=1280" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #111111; --ink-muted: #5e5a55; --ink-subtle: #6f6a64; --s0: #fff; --s100: #f3f1ee; --s200: #e6e2dd;
+    --line: #d9d5d0; --sale: #9a3a2e; --focus: #34496b; --success: #2e6b47;
+  }
+  * { box-sizing: border-box; }
+  body { background: #e5e7eb; font-family: ui-sans-serif, system-ui, sans-serif; margin: 0; }
+  code { background: #f3f4f6; padding: 0 4px; border-radius: 3px; font-size: .92em; }
+  .tab-on { background: #111 !important; color: #fff; }
+  .chip { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 2px 8px; border-radius: 9999px; display: inline-block; }
+  .chip-toca { background: #dbeafe; color: #1e40af; }
+  .chip-ver { background: #dcfce7; color: #166534; }
+  .chip-error { background: #fee2e2; color: #991b1b; }
+  .chip-dev { background: #f3e8ff; color: #6b21a8; }
+  .chip-no { background: #fff; color: #991b1b; border: 1.5px dashed #991b1b; }
+  .flecha { font-size: 22px; color: #9ca3af; align-self: center; }
+  .fila { display: flex; flex-wrap: wrap; gap: 14px 10px; padding-bottom: 8px; }
+  .paso { flex: none; display: flex; flex-direction: column; align-items: flex-start; }
+  .paso p.cap { font-size: 12px; color: #374151; min-height: 50px; margin: 6px 0; line-height: 1.35; width: 0; min-width: 100%; }
+  .vent { border: 1px solid #d1d5db; border-radius: 8px; overflow: hidden; background: #fff; display: inline-block; vertical-align: top; }
+  .barra { background: #f3f4f6; border-bottom: 1px solid #e5e7eb; padding: 4px 8px; font-size: 10px; color: #6b7280; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+  .barra i { width: 7px; height: 7px; border-radius: 9999px; background: #d1d5db; display: inline-block; flex: none; }
+  .vp { overflow-y: auto; overflow-x: hidden; position: relative; background: #fff; }
+  .devtools { background: #1f2937; color: #e5e7eb; font-family: ui-monospace, monospace; font-size: 11px; padding: 10px; line-height: 1.5; overflow: auto; }
+  pre.devtools { white-space: pre-wrap; border-radius: 6px; margin: 0; }
+  .devtools .g { color: #86efac; } .devtools .c { color: #9ca3af; } .devtools .r { color: #fca5a5; } .devtools .y { color: #fde68a; }
+  .blq { border-radius: 8px; padding: 12px; font-size: 14px; }
+  .seg { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid #d1d5db; border-radius: 9999px; background: #fff; }
+  .seg button { border: 0; background: transparent; padding: 3px 12px; border-radius: 9999px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .seg button.on { background: #111; color: #fff; }
+  .ctl { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; font-size: 12px; color: #4b5563; }
+  .ctl b { text-transform: uppercase; letter-spacing: .08em; font-size: 10px; margin-right: 6px; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12px; color: #374151; align-items: center; }
+  .leyenda span.k { display: inline-block; padding: 1px 8px; background: #fff; }
+  .k-api { outline: 1.5px dashed #0d9488; outline-offset: 1px; }
+  .k-df { outline: 1.5px dashed #be185d; outline-offset: 1px; }
+  table.t { border-collapse: collapse; font-size: 13px; width: 100%; }
+  table.t th, table.t td { border: 1px solid #e5e7eb; padding: 4px 8px; text-align: left; }
+  table.t th { background: #f3f4f6; }
+  ol.bl { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 4px 16px; font-size: 13px; }
+  ol.bl li { display: flex; gap: 8px; align-items: baseline; }
+  ol.bl li i { flex: none; width: 20px; height: 20px; border-radius: 99px; background: #2563eb; color: #fff; font-style: normal; font-weight: 700; font-size: 11px; text-align: center; line-height: 20px; }
+  ol.bl li small { color: #6b7280; }
+
+  /* ===== tienda simulada: tamaño lógico; el texto va a escala de esquema, no 1:1 ===== */
+  .s { font-family: Barlow, sans-serif; color: var(--ink); background: #fff; position: relative; line-height: 1.25; }
+  .s * { box-sizing: border-box; }
+  .s p, .s h2, .s h3, .s ul { margin: 0; padding: 0; }
+  .s.d { width: 1440px; font-size: 24px; } .s.m { width: 390px; font-size: 14px; }
+  .sec { position: relative; padding: 36px 48px; }
+  .s.m .sec { padding: 22px 16px; }
+  .guias .sec, .guias .hrow, .guias .ann { box-shadow: inset 48px 0 0 rgba(37,99,235,.18), inset -48px 0 0 rgba(37,99,235,.18); }
+  .guias.m .sec, .guias.m .hrow, .guias.m .ann { box-shadow: inset 16px 0 0 rgba(37,99,235,.22), inset -16px 0 0 rgba(37,99,235,.22); }
+  .pin { position: absolute; top: 8px; left: 8px; z-index: 6; width: 54px; height: 54px; border-radius: 99px; background: #2563eb; color: #fff; font: 700 30px/54px sans-serif; text-align: center; font-style: normal; }
+  .s.m .pin { width: 30px; height: 30px; font-size: 17px; line-height: 30px; top: 4px; left: 4px; }
+  .ap { outline: 3px dashed #0d9488; outline-offset: 3px; } .df { outline: 3px dashed #be185d; outline-offset: 3px; }
+  .s.m .ap, .s.m .df { outline-width: 1.5px; outline-offset: 1.5px; }
+  .t1 { font: 800 56px/1 Archivo, sans-serif; } .s.m .t1 { font-size: 26px; }
+  .t3 { font: 800 36px/1.05 Archivo, sans-serif; } .s.m .t3 { font-size: 19px; }
+  .ds { color: var(--ink-muted); font-size: 26px; margin-top: 8px; } .s.m .ds { font-size: 13px; margin-top: 4px; }
+  .small { font-size: 21px; color: var(--ink-muted); } .s.m .small { font-size: 12px; }
+  .hd { position: relative; background: #fff; }
+  .ann { background: #2E1380; color: #fff; text-align: center; font-size: 22px; padding: 14px 48px; } .s.m .ann { font-size: 12px; padding: 8px 16px; }
+  .hrow { display: flex; align-items: center; gap: 36px; height: 100px; padding: 0 48px; border-bottom: 1px solid var(--line); position: relative; }
+  .s.m .hrow { height: 56px; padding: 0 8px 0 16px; gap: 4px; }
+  .logo { font: 800 38px Archivo, sans-serif; letter-spacing: .16em; } .s.m .logo { font-size: 20px; }
+  .nav { display: flex; gap: 32px; font-weight: 600; font-size: 24px; }
+  .nav span.on { border-bottom: 5px solid #111; padding-bottom: 8px; margin-bottom: -13px; }
+  .srch { flex: 1; max-width: 520px; height: 58px; border: 1px solid var(--line); display: flex; align-items: center; padding: 0 18px; color: var(--ink-muted); font-size: 22px; gap: 12px; margin-left: auto; }
+  .ico { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; position: relative; flex: none; }
+  .ico svg { width: 100%; height: 100%; padding: 8px; } .s.m .ico { width: 36px; height: 36px; } .s.m .ico svg { padding: 6px; }
+  .sp { flex: 1; }
+  .avance { position: absolute; left: 0; bottom: -1px; width: 100%; height: 6px; background: #111; transform-origin: left; }
+  .s.m .avance { height: 3px; }
+  .tel { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(17,17,17,.45); z-index: 20; }
+  .megap { position: absolute; left: 0; right: 0; background: #fff; border-bottom: 1px solid var(--line); z-index: 21; padding: 30px 48px 36px; display: grid; grid-template-columns: repeat(4, 1fr) 1.2fr; gap: 28px; font-size: 22px; }
+  .megap h3 { font-size: 18px; letter-spacing: .12em; color: var(--ink-muted); margin-bottom: 10px; } .megap li { list-style: none; margin: 5px 0; }
+  .megap .mc { background: var(--s100); padding: 14px; font-weight: 600; margin-bottom: 10px; }
+  .im { background: linear-gradient(135deg, var(--c, #b9a48c), var(--c2, #7d746b)); position: relative; display: grid; place-items: center; text-align: center; color: rgba(255,255,255,.9); font-weight: 600; font-size: 20px; overflow: hidden; }
+  .s.m .im { font-size: 11px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 0 30px; background: #111; color: #fff; font-weight: 600; font-size: 24px; border: 2px solid #111; }
+  .s.m .btn { min-height: 38px; padding: 0 16px; font-size: 13px; }
+  .btn.w { background: #fff; color: #111; border-color: #fff; } .btn.o { background: transparent; color: #111; } .btn.ow { background: transparent; color: #fff; border-color: #fff; }
+  .hero { position: relative; height: 520px; overflow: hidden; color: #fff; background: #14161c; } .s.m .hero { height: 400px; }
+  .hero .media { position: absolute; inset: 0; background: linear-gradient(135deg, var(--c, #4a5568), var(--c2, #14161c)); }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(13,13,13,.88), rgba(13,13,13,.1) 70%); }
+  .vtag { position: absolute; top: 14px; right: 18px; z-index: 5; font-style: normal; font-size: 20px; background: rgba(255,255,255,.88); color: #111; padding: 2px 12px; font-weight: 700; } .s.m .vtag { font-size: 10px; padding: 1px 6px; top: 6px; right: 6px; }
+  .hc { position: absolute; z-index: 3; left: 48px; right: 48px; bottom: 120px; display: flex; flex-direction: column; gap: 14px; } .s.m .hc { left: 16px; right: 16px; bottom: 76px; gap: 8px; }
+  .hc.r { align-items: flex-end; text-align: right; }
+  .hc .eb { font-size: 22px; letter-spacing: .16em; text-transform: uppercase; } .s.m .hc .eb { font-size: 11px; }
+  .hc .ht { font: 900 104px/.9 Archivo, sans-serif; letter-spacing: -.02em; } .s.m .hc .ht { font-size: 44px; }
+  .hc .btns { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+  .segs { position: absolute; z-index: 4; left: 48px; bottom: 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 760px; } .s.m .segs { left: 16px; right: 16px; width: auto; bottom: 14px; gap: 8px; }
+  .segs span { font-size: 21px; letter-spacing: .1em; opacity: .55; display: block; margin-bottom: 8px; white-space: nowrap; } .s.m .segs span { font-size: 10px; margin-bottom: 4px; }
+  .segs .on span { opacity: 1; } .segs i { display: block; height: 5px; background: rgba(255,255,255,.3); } .s.m .segs i { height: 3px; }
+  .segs b { display: block; height: 100%; background: #fff; }
+  .holdtag { position: absolute; z-index: 7; left: 50%; top: 40%; transform: translateX(-50%); background: #2563eb; color: #fff; font-size: 24px; font-weight: 700; padding: 6px 20px; border-radius: 99px; } .s.m .holdtag { font-size: 12px; padding: 3px 10px; }
+  .benef { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); padding: 0 !important; } .s.m .benef { grid-template-columns: 1fr; }
+  .benef > div { padding: 26px 30px; border-left: 1px solid var(--line); display: flex; gap: 18px; align-items: flex-start; } .benef > div:first-of-type { border-left: 0; padding-left: 48px; }
+  .s.m .benef > div { padding: 12px 16px; border-left: 0; border-top: 1px solid var(--line); gap: 10px; } .s.m .benef > div:first-of-type { padding-left: 16px; border-top: 0; }
+  .benef .dot { flex: none; width: 44px; height: 44px; border: 2px solid #111; border-radius: 99px; } .s.m .benef .dot { width: 24px; height: 24px; border-width: 1.5px; }
+  .benef b { font-size: 26px; display: block; } .s.m .benef b { font-size: 13px; } .benef small { color: var(--ink-muted); font-size: 21px; display: block; margin-top: 4px; } .s.m .benef small { font-size: 11px; }
+  .rh { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; gap: 20px; } .s.m .rh { margin-bottom: 10px; }
+  .vt { font-size: 24px; font-weight: 600; text-decoration: underline; white-space: nowrap; } .s.m .vt { font-size: 12px; }
+  .rail { display: flex; gap: 24px; overflow: hidden; } .s.m .rail { gap: 10px; }
+  .cd { flex: 0 0 calc((100% - 96px) / 5); min-width: 0; } .s.m .cd { flex: 0 0 150px; }
+  .cd .im { height: 250px; } .s.m .cd .im { height: 130px; }
+  .cd .inf { display: flex; justify-content: space-between; gap: 6px; padding-top: 10px; align-items: flex-start; }
+  .cd .br { font-size: 18px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); font-weight: 600; } .s.m .cd .br { font-size: 9px; }
+  .cd .nm { font-size: 22px; font-weight: 500; } .s.m .cd .nm { font-size: 12px; } .cd .pr { font-size: 22px; font-weight: 600; } .s.m .cd .pr { font-size: 12px; }
+  .cd .pr s { color: var(--ink-muted); font-weight: 400; font-size: 18px; } .cd .pr em { font-style: normal; color: var(--sale); font-size: 18px; } .s.m .cd .pr s, .s.m .cd .pr em { font-size: 10px; }
+  .plus { flex: none; width: 52px; height: 52px; border: 2px solid #111; display: flex; align-items: center; justify-content: center; background: #fff; } .s.m .plus { width: 28px; height: 28px; border-width: 1px; }
+  .plus svg { width: 60%; height: 60%; }
+  .tabx { display: inline-flex; gap: 4px; padding: 5px; border: 1px solid var(--line); border-radius: 99px; margin: 14px 0 20px; } .s.m .tabx { margin: 8px 0 12px; padding: 3px; }
+  .tabx button { border: 0; background: transparent; font: 600 24px Barlow, sans-serif; padding: 8px 30px; border-radius: 99px; cursor: pointer; } .s.m .tabx button { font-size: 13px; padding: 5px 16px; }
+  .tabx button.on { background: #111; color: #fff; }
+  .cgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; } .s.m .cgrid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cgrid .im { height: 190px; align-items: end; } .s.m .cgrid .im { height: 84px; }
+  .cgrid p { font-size: 24px; font-weight: 600; margin-top: 8px; } .s.m .cgrid p { font-size: 12px; margin-top: 4px; }
+  .col2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .s.m .col2 { grid-template-columns: 1fr; gap: 12px; }
+  .cb { position: relative; background: var(--s100); display: grid; grid-template-columns: 1fr 1fr; min-height: 330px; } .s.m .cb { grid-template-columns: 1fr; min-height: 0; }
+  .col2 .cb { grid-template-columns: 1fr; } .cb .im { min-height: 230px; } .s.m .cb .im { min-height: 120px; }
+  .cb .tx { padding: 30px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; justify-content: center; } .s.m .cb .tx { padding: 14px; gap: 6px; }
+  .eb2 { font-size: 20px; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-muted); } .s.m .eb2 { font-size: 10px; }
+  .ocg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; } .s.m .ocg { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .ocg .im { height: 260px; align-items: end; justify-items: start; padding: 12px; } .s.m .ocg .im { height: 110px; padding: 6px; }
+  .ocg .n { font: 800 28px Archivo; color: #fff; } .s.m .ocg .n { font-size: 14px; }
+  .ocg b { font-size: 26px; display: block; margin-top: 8px; } .s.m .ocg b { font-size: 13px; margin-top: 4px; }
+  .ocg small { font-size: 20px; color: var(--ink-muted); display: block; } .s.m .ocg small { font-size: 10px; }
+  .bgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; } .s.m .bgrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .bgrid .im { height: 280px; } .s.m .bgrid .im { height: 110px; } .bgrid .lo { position: absolute; left: 14px; bottom: 12px; background: #fff; color: #111; font-weight: 800; padding: 4px 14px; font-size: 24px; } .s.m .bgrid .lo { font-size: 11px; padding: 2px 8px; left: 6px; bottom: 6px; }
+  .bgrid .vm { font-size: 22px; font-weight: 600; margin-top: 8px; } .s.m .bgrid .vm { display: none; }
+  .mq { display: flex; gap: 40px; overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 26px 0; margin-top: 24px; font: 800 30px Archivo; color: var(--ink-subtle); white-space: nowrap; align-items: center; } .s.m .mq { font-size: 15px; gap: 20px; padding: 12px 0; margin-top: 12px; }
+  .mq em { font: 600 22px Barlow; font-style: normal; color: #111; border: 1px solid #111; padding: 4px 14px; } .s.m .mq em { font-size: 11px; padding: 2px 8px; }
+  .quac { background: var(--s100); border: 1px solid var(--s100); display: flex; align-items: center; justify-content: space-between; gap: 36px; padding: 36px; } .s.m .quac { flex-direction: column; align-items: flex-start; padding: 16px; gap: 10px; }
+  .quac .lq { font: 900 40px Archivo; letter-spacing: .04em; } .s.m .quac .lq { font-size: 20px; }
+  .lks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; } .s.m .lks { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .lks .im { height: 340px; } .s.m .lks .im { height: 150px; } .lks b { font-size: 26px; display: block; margin-top: 8px; } .s.m .lks b { font-size: 13px; } .lks small { font-size: 21px; color: var(--ink-muted); } .s.m .lks small { font-size: 11px; }
+  .hlp { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .s.m .hlp { grid-template-columns: 1fr; gap: 10px; }
+  .hlp > div { border: 1px solid var(--line); padding: 30px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; } .s.m .hlp > div { padding: 14px; gap: 8px; }
+  .nl { border-top: 2px solid #111; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; } .s.m .nl { grid-template-columns: 1fr; gap: 14px; }
+  .fld { border-bottom: 2px solid #111; padding: 10px 2px; color: var(--ink-subtle); font-size: 24px; margin-bottom: 18px; } .fld label { display: block; color: #111; font-size: 20px; font-weight: 600; } .s.m .fld { font-size: 13px; margin-bottom: 10px; } .s.m .fld label { font-size: 11px; }
+  .seo { border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; min-height: 110px; font: 600 32px Barlow; } .s.m .seo { font-size: 15px; min-height: 56px; }
+  .migas { padding: 18px 48px; font-size: 22px; color: var(--ink-muted); } .s.m .migas { padding: 10px 16px; font-size: 12px; }
+  .lh { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; align-items: center; } .s.m .lh { grid-template-columns: 1fr; gap: 12px; }
+  .lh .im { height: 330px; } .s.m .lh .im { height: 130px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; } .chips span { border: 2px solid #111; padding: 6px 18px; font-size: 22px; font-weight: 600; } .s.m .chips span { font-size: 11px; padding: 3px 10px; border-width: 1px; }
+  .ft { background: #111; color: #fff; padding: 56px 48px 36px; } .s.m .ft { padding: 22px 16px; }
+  .fc { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: 36px; font-size: 22px; } .s.m .fc { grid-template-columns: 1fr; gap: 0; font-size: 13px; }
+  .fc h3 { font: 700 24px Barlow; margin-bottom: 12px; } .fc li { list-style: none; margin: 6px 0; color: #d9d5d0; }
+  .s.m .fc .ac { border-top: 1px solid rgba(255,255,255,.2); padding: 12px 0; font-weight: 700; display: flex; justify-content: space-between; }
+  .fwa { display: flex; gap: 14px; align-items: center; margin-top: 22px; } .fwa .wi { width: 56px; height: 56px; border-radius: 99px; background: #25d366; flex: none; } .s.m .fwa .wi { width: 30px; height: 30px; } .fwa small { display: block; font-size: 18px; color: #d9d5d0; } .s.m .fwa small { font-size: 10px; }
+  .soc { display: flex; gap: 10px; margin-top: 18px; } .soc i { width: 44px; height: 44px; border-radius: 99px; border: 2px solid #fff; display: block; } .s.m .soc i { width: 24px; height: 24px; border-width: 1px; }
+  .pay { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; align-items: center; font-size: 20px; } .s.m .pay { gap: 8px; font-size: 11px; margin-top: 14px; }
+  .pay .pl { background: #fff; color: #333; padding: 6px 14px; border-radius: 4px; font-weight: 700; } .pay .wh { color: #fff; font-weight: 700; padding: 6px 4px; }
+  .err { min-height: 560px; display: grid; justify-items: center; align-content: center; gap: 20px; text-align: center; padding: 40px; } .s.m .err { min-height: 360px; gap: 12px; padding: 20px; }
+  .err h1 { font: 800 70px/1 Archivo; margin: 0; } .s.m .err h1 { font-size: 30px; } .err .circ { width: 96px; height: 96px; border: 3px solid var(--ink-muted); border-radius: 99px; display: grid; place-items: center; color: var(--ink-muted); font-size: 56px; } .s.m .err .circ { width: 48px; height: 48px; font-size: 28px; border-width: 2px; }
+  .err p { color: var(--ink-muted); font-size: 28px; max-width: 700px; } .s.m .err p { font-size: 14px; }
+  .mdl { position: absolute; inset: 0; background: rgba(17,17,17,.55); z-index: 30; display: grid; place-items: center; } .mdl .box { background: #fff; width: 760px; padding: 36px; } .s.m .mdl .box { width: 92%; padding: 16px; }
+  .qpn { background: var(--s100); padding: 16px; margin-top: 10px; } .qpn .tl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin: 10px 0; } .qpn .tl b { border: 1px solid var(--line); background: #fff; text-align: center; padding: 8px 0; font-size: 22px; } .s.m .qpn .tl b { font-size: 12px; padding: 4px 0; }
+  .qpn .tl b.off { text-decoration: line-through; color: var(--ink-subtle); background: var(--s100); } .qpn .tl b.tap { box-shadow: 0 0 0 5px rgba(37,99,235,.6); } .qpn .tl b.sel { background: #111; color: #fff; }
+  .qpn .st { color: #fff; text-align: center; padding: 12px; font-weight: 600; font-size: 24px; } .s.m .qpn .st { font-size: 12px; padding: 6px; }
+  .tap { box-shadow: 0 0 0 5px rgba(37,99,235,.6); position: relative; z-index: 5; }
+  .dw { position: absolute; top: 0; right: 0; bottom: 0; width: 520px; background: #fff; z-index: 31; display: flex; flex-direction: column; border-left: 1px solid var(--line); } .s.m .dw { width: 100%; }
+  .dw .dh { display: flex; justify-content: space-between; padding: 22px; border-bottom: 1px solid var(--line); font-size: 30px; font-weight: 600; } .s.m .dw .dh { font-size: 15px; padding: 12px; }
+  .dw .li { display: flex; gap: 18px; padding: 20px 22px; border-bottom: 1px solid var(--line); flex: 1; } .dw .li .im { width: 110px; height: 110px; flex: none; } .s.m .dw .li { padding: 12px; gap: 10px; } .s.m .dw .li .im { width: 60px; height: 60px; }
+  .dw .ft2 { padding: 22px; display: grid; gap: 12px; } .s.m .dw .ft2 { padding: 12px; gap: 6px; } .dw .scrm { position: absolute; }
+  .scr { position: absolute; inset: 0; background: rgba(13,13,13,.55); z-index: 30; }
+  .hoja { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 14px 14px 0 0; padding: 14px 16px 16px; z-index: 31; }
+  .ghost { border: 3px dashed #991b1b; padding: 40px; color: #991b1b; font-weight: 700; text-align: center; font-size: 26px; background: repeating-linear-gradient(45deg, #fff, #fff 10px, #fef2f2 10px, #fef2f2 20px); } .s.m .ghost { font-size: 14px; padding: 16px; }
+</style>
+</head>
+<body class="text-[15px] antialiased">
+<div class="mx-auto max-w-[1220px] px-6 py-6 space-y-5">
+  <header class="rounded-xl border bg-white p-6">
+    <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Guía visual de pruebas · stirpe-web (Nuxt)</p>
+    <h1 class="text-2xl font-bold text-gray-900" style="margin:4px 0">RS-004 · Tienda Stirpe: Home, Hombre y Mujer con la identidad de la maqueta</h1>
+    <div class="flex flex-wrap items-center gap-2 text-xs" style="margin:8px 0">
+      <span class="chip" style="background:#d1fae5;color:#065f46">Tarjeta Jira: PD-1601</span>
+      <span class="text-gray-400">Tren:</span>
+      <span class="chip" style="background:#e5e7eb;color:#374151">RS-001</span><span class="text-gray-400">→</span>
+      <span class="chip" style="background:#e5e7eb;color:#374151">RS-002</span><span class="text-gray-400">→</span>
+      <span class="chip" style="background:#e5e7eb;color:#374151">RS-003</span><span class="text-gray-400">→</span>
+      <span class="chip" style="background:#111;color:#fff">RS-004 · cuarto paso</span><span class="text-gray-400">→ … →</span>
+      <span class="chip" style="background:#e5e7eb;color:#374151">RS-021</span>
+      <span class="text-gray-500">· sale con el tren en RS-021, no solo</span>
+    </div>
+    <p class="mt-1 text-sm text-gray-600">Rama <code>feature/RS-004</code> de stirpe-web, HEAD <code>765622a</code> (el código llega a <code>2c3eaf9</code>; después solo la bitácora), base <code>feature/RS-003</code> (<code>a5f5944</code>). <b>No hay deploy a DEV:</b> se prueba en local, en <code>localhost:3003</code> contra el API de DEV y en <code>localhost:3004</code> con <code>NUXT_API_MOCK=true</code> (la respuesta de ejemplo). Escritorio a 1440 px y celular a 390 px. Una pestaña por caso de <code>qa.md</code> §6, con el mismo número, más «Antes de empezar» y «Regresión». Los textos salen del código de la rama; las pantallas son esquemas del mockup aprobado (<code>RS-004-portadas.html</code>), no capturas: las fotos son bloques de color y los productos y precios son de ejemplo. El API no cambia: este REQ no trae JSON nuevo que comparar, solo el orden de las secciones.</p>
+  </header>
+  <nav id="tabs" class="flex flex-wrap gap-2"></nav>
+  <div id="cuerpo"></div>
+</div>
+
+<script>
+/* ---------- íconos ---------- */
+const IC = {
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.7-5.5 7-5.5s6.2 1.9 7 5.5"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7.2 4h9.6l2.7 3.4v11.2a1.4 1.4 0 0 1-1.4 1.4H5.9a1.4 1.4 0 0 1-1.4-1.4V7.4z" stroke-linejoin="round"/><path d="M4.5 7.4h15"/><path d="M15.2 10.6a3.2 3.2 0 0 1-6.4 0" stroke-linecap="round"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 5v14M5 12h14"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+
+/* ---------- datos de ejemplo (productos y precios inventados) ---------- */
+const PR = [
+  { b: 'adidas Originals', n: 'Tenis Samba OG', p: '$449.900', c: '#b9a48c' },
+  { b: 'Nike', n: "Tenis Air Force 1 '07", p: '$454.900', a: '$649.900', pc: 30, c: '#8f9a96' },
+  { b: 'Puma', n: 'Tenis Suede XL', p: '$369.900', c: '#c8b8a6' },
+  { b: 'Lacoste', n: 'Polo Classic Fit', p: '$389.900', c: '#9aa39b' },
+  { b: 'Groggy', n: 'Camiseta Oversize Logo', p: '$119.900', c: '#b6a6a0' }
+];
+const CAT = { Hombre: ['Jeans', 'Tenis', 'Gorras', 'Chaquetas', 'Camisetas', 'Camisas', 'Pantalones'], Mujer: ['Jeans', 'Tenis', 'Faldas', 'Gorras', 'Chaquetas', 'Blusas', 'Camisetas', 'Camisas', 'Pantalones'] };
+const COLC = ['#b9a48c', '#8f9a96', '#c8b8a6', '#9aa39b', '#b6a6a0', '#a99882'];
+
+/* ---------- piezas de la tienda simulada ---------- */
+const Z = { d: .4, m: .62 };
+const pant = (url, inner, { m = false, h = 520, foco = '', guias = false } = {}) => {
+  const z = Z[m ? 'm' : 'd'], W = m ? 390 : 1440;
+  return `<div class="vent"><div class="barra"><i></i><i></i><i></i><span>${url}</span></div><div class="vp" data-foco="${foco}" style="width:${W * z}px;height:${h}px"><div class="s ${m ? 'm' : 'd'} ${guias ? 'guias' : ''}" style="zoom:${z}">${inner}</div></div></div>`;
+};
+const dev = (titulo, cuerpo, w = 360, h = 200) => `<div class="vent" style="width:${w}px"><div class="barra"><i></i><i></i><i></i><span>${titulo}</span></div><div class="devtools" style="height:${h}px">${cuerpo}</div></div>`;
+const paso = (chip, txt, pantalla) => {
+  const c = { toca: ['chip-toca', 'toca'], ver: ['chip-ver', 'debe verse'], error: ['chip-error', 'error esperado'], dev: ['chip-dev', 'devtools'], no: ['chip-no', 'no debe verse'] }[chip];
+  return `<div class="paso"><span class="chip ${c[0]}">${c[1]}</span><p class="cap">${txt}</p>${pantalla}</div>`;
+};
+const fila = (...p) => `<div class="fila">${p.join('<span class="flecha">→</span>')}</div>`;
+const filaSuelta = (...p) => `<div class="fila">${p.join('')}</div>`;
+
+/* texto del API (borde punteado verde) o texto por defecto del front (punteado ámbar) */
+const A = (t, cls = 'ap') => `<span class="${cls}">${t}</span>`;
+
+const hdr = (m, { avance = null, src = 'ap', mega = false } = {}) => {
+  const ph = A('Busca tenis, marcas o gorras', src === 'df' ? 'df' : 'ap');
+  const nav = ['Nuevo', 'Hombre', 'Mujer', 'Marcas', 'Sale', 'Esenciales'].map(t => `<span class="${(mega === 'hombre' && t === 'Hombre') || (mega === 'marcas' && t === 'Marcas') ? 'on' : ''}">${t}</span>`).join('');
+  return `<div class="hd" data-b="hd"><div class="ann">${A('Envío gratis por compras <b>iguales o superiores a $349.900</b>')}</div>
+  <div class="hrow">${m ? `<span class="ico">${IC.menu}</span><span class="ico">${IC.search}</span><span class="sp"></span><span class="logo">STIRPE</span><span class="sp"></span>` : `<span class="logo">STIRPE</span><nav class="nav">${nav}</nav><span class="srch">${IC.search.replace('<svg', '<svg width="28" height="28"')}${ph}</span>`}<span class="ico">${IC.user}</span><span class="ico">${IC.heart}</span><span class="ico">${IC.bag}</span>${avance !== null ? `<i class="avance" style="transform:scaleX(${avance})"></i>` : ''}</div></div>`;
+};
+const megaPanel = (tipo = 'hombre', src = 'ap') => {
+  const uno = (t, xs) => `<div><h3>${t}</h3><ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
+  const cuerpo = tipo === 'marcas'
+    ? `${uno('MARCAS', ["'47", 'Adidas', 'Adidas originals', 'Afnan', 'Americanino'])}${uno('&nbsp;', ['Armaf', 'Artdist', 'Asics', 'Aurum 79', 'Big star'])}${uno('&nbsp;', ['Blow up', 'Chevignon', '…'])}<div></div><div><h3 class="${src === 'df' ? 'df' : 'ap'}" style="display:inline-block;color:#111;letter-spacing:0;font-size:26px">Nuestras marcas</h3><p class="${src === 'df' ? 'df' : 'ap'}" style="display:inline-block;font-weight:700;text-decoration:underline;margin-top:14px">Ver todas las marcas</p></div>`
+    : `${uno('DESTACADO', ['Lo más nuevo', 'Sale', 'Lo más vendido', 'Lo más visto', 'Campañas', 'Exclusivo online', 'Esenciales'])}${uno('ROPA PARA HOMBRE', ['Bermudas', 'Blazer', 'Boxer', 'Buzos', 'Camisas', 'Camisetas', 'Chaquetas', 'Jeans'])}${uno('ACCESORIOS PARA HOMBRE', ['Audífonos', 'Billeteras', 'Bolsos', 'Canguros', 'Correas', 'Gafas', 'Gorras'])}${uno('ZAPATOS PARA HOMBRE', ['Tenis'])}<div><div class="mc">Lo nuevo en camisetas</div><div class="mc">Tenis para todos los días</div></div>`;
+  return `<div class="megap" style="top:156px">${cuerpo}</div><div class="tel" style="top:${156 + 360}px;height:600px"></div>`;
+};
+const hero = (m, P, { ctas = ['Hombre', 'Mujer'], estado = 'video' } = {}) =>
+  `<div class="hero" data-b="hero">${P()}<div class="media"></div><i class="vtag">${estado}</i><div class="hc"><div class="im" style="width:${m ? 70 : 180}px;height:${m ? 50 : 130}px;--c:#ffffff55;--c2:#ffffff22;color:#fff">logo (imagen del API)</div><div class="btns">${ctas.map(c => `<span class="btn w ap">${c}</span>`).join('')}</div></div></div>`;
+const SL = [
+  { seg: 'Good Season', eb: 'El mejor momento del año', t: 'GOOD<br>SEASON', b: ['Comprar Hombre', 'Comprar Mujer'], r: false },
+  { seg: 'Regalos', eb: 'Good Season', t: 'REGALA<br>LO QUE QUIEREN', b: ['Ver regalos'], r: true },
+  { seg: 'Looks', eb: 'Good Season', t: 'LOOKS DE<br>TEMPORADA', b: ['Compra el look'], r: false }
+];
+const heroCar = (m, P, { si = 0, pct = 40, estado = 'video', hold = false } = {}) => {
+  const s = SL[si];
+  const segs = SL.map((x, i) => `<div class="${i === si ? 'on' : ''}"><span class="ap">${String(i + 1).padStart(2, '0')} ${x.seg}</span><i><b style="width:${i < si ? 100 : i === si ? pct : 0}%"></b></i></div>`).join('');
+  return `<div class="hero" data-b="hero">${P()}<div class="media" style="--c:${['#4a5568', '#6b5b4a', '#3f5a5a'][si]}"></div><i class="vtag">${estado}</i>${hold ? '<span class="holdtag">mouse encima: barra detenida</span>' : ''}
+  <div class="hc ${s.r ? 'r' : ''}"><span class="eb ap">${s.eb}</span><span class="ht ap">${s.t}</span><div class="btns">${s.b.map((c, i) => `<span class="btn ${i ? 'ow' : 'w'} ap">${c}</span>`).join('')}</div></div><div class="segs">${segs}</div></div>`;
+};
+const benef = (m, P, f = 'prod') => `<section class="sec benef" data-b="benef">${P()}${[['Compra segura y protegida', 'Encriptamos todos tus datos y contamos con todas las certificaciones de seguridad.'], ['Envíos nacionales', 'Sabías qué nuestros productos llegan a más de 800 municipios de Colombia?'], ['Cómo comprar', 'Si no es tu talla, lo puedes devolver de manera rápida, práctica y gratuita.']].map(x => `<div><span class="dot"></span><span><b class="ap">${x[0]}</b><small class="ap">${x[1]}</small></span></div>`).join('')}</section>`;
+const card = (p, { x = false, tap = false } = {}) => `<div class="cd"><div class="im" style="--c:${p.c}">${p.n}</div><div class="inf"><div><p class="br">${p.b}</p><p class="nm">${p.n}</p><p class="pr">${p.a ? `<span style="color:var(--sale)">${p.p}</span> <s>${p.a}</s> <em>-${p.pc}%</em>` : p.p}</p></div><span class="plus ${tap ? 'tap' : ''}" style="${x ? 'background:#111;color:#fff' : ''}">${IC.plus}</span></div></div>`;
+const rail = (m, P, { t, d, vt = 'Ver todo', key = 'rail', tap = false, n = 5, panel = '' }) => `<section class="sec" data-b="${key}">${P()}<div class="rh"><div><h2 class="t1 ap">${t}</h2><p class="ds ap">${d}</p></div><span class="vt ap">${vt}</span></div><div class="rail">${PR.slice(0, n).map((p, i) => card(p, { tap: tap && i === 0, x: !!panel && i === 0 })).join('')}</div>${panel}</section>`;
+const cats = (m, P, { prod = true, tabs = ['Hombre', 'Mujer'], tab = 0 } = {}) => {
+  const g = tabs[tab], lista = CAT[g].slice(0, m ? 6 : 6);
+  const titulo = prod ? 'Explora nuestras <b>categorías</b>' : 'Compra por categoría';
+  return `<section class="sec cats" data-b="cats">${P()}<h2 class="t1 ap">${titulo}</h2>${tabs.length > 1 ? `<div class="tabx">${tabs.map((x, i) => `<button type="button" class="${i === tab ? 'on' : ''}" data-tab="${x}">${x}</button>`).join('')}</div>` : '<div style="height:20px"></div>'}
+  <div class="cgrid">${lista.map((c, i) => `<div><div class="im" style="--c:${COLC[i % 6]}"></div><p class="ap">${c}</p></div>`).join('')}</div>
+  <p class="vt df" style="display:inline-block;margin-top:18px">Ver todo para ${g}</p><p class="small" style="margin-top:6px">${CAT[g].length} categorías: se muestran 6</p></section>`;
+};
+const colec = (m, P, bs) => `<section class="sec" data-b="colec">${P()}<div class="${bs.length > 1 ? 'col2' : ''}">${bs.map((b, i) => `<div class="cb"><div class="im" style="--c:${COLC[i + 2]}">foto: ${b.alt}</div><div class="tx"><span class="eb2 ap">${b.eb}</span><span class="t1 ap" style="font-size:${m ? 24 : 52}px">${b.t}</span><p class="small ap">${b.x}</p><span class="btn ap">${b.c}</span></div></div>`).join('')}</div></section>`;
+const ocas = (m, P) => `<section class="sec" data-b="ocas">${P()}<div class="rh"><div><h2 class="t1 ap">Compra por ocasión</h2><p class="ds ap">Elige para qué te vistes. Un mismo producto puede servirte para varias ocasiones.</p></div><span class="vt ap">Ver todo</span></div><div class="ocg">${[['Día a día', 'Tenis, jeans, camisetas y gorras para todos los días'], ['Trabajo', 'Camisas, pantalones y tenis limpios'], ['Salir / Noche', 'Chaquetas, faldas y tenis para salir'], ['Entrenar', 'Tenis para correr y entrenar, sudaderas y gorras'], ['Ocasión especial', 'Fiesta · Noche · Cóctel · Matrimonio · Grados']].slice(0, m ? 4 : 5).map((o, i) => `<div><div class="im" style="--c:${COLC[i]}"><span class="n">${String(i + 1).padStart(2, '0')}</span></div><b class="ap">${o[0]}</b><small class="ap">${o[1]}</small></div>`).join('')}</div></section>`;
+const mqNames = ['derek', 'unser', 'skechers', 'typer', 'nike', 'puma', 'lacoste', 'adidas'];
+const marq = (m, P, { label = false, pin = true } = {}) => `<section class="sec ${pin ? '' : ''}" data-b="marq" style="${pin ? '' : 'padding-top:0'}">${pin ? P() : ''}<div class="mq">${label ? '<em class="ap">Y muchas más</em>' : ''}${mqNames.map(x => `<span class="ap">${x}</span>`).join('')}</div></section>`;
+const marcasDest = (m, P) => `<section class="sec" data-b="marcas" style="padding-bottom:0">${P()}<div class="rh"><div><h2 class="t1 ap">Nuestras marcas</h2><p class="ds ap">Más de 60 marcas en un solo lugar.</p></div><span class="vt ap">Ver todas</span></div><div class="bgrid">${['Nike', 'adidas Originals', 'Puma', 'Lacoste'].map((b, i) => `<div><div class="im" style="--c:${COLC[i]}"><span class="lo ap">${b}</span></div><p class="vm ap">Ver marca</p></div>`).join('')}</div></section>`;
+const quac = (m, P, boton) => `<section class="sec" data-b="quac">${P()}<div class="quac"><div style="display:flex;gap:${m ? 10 : 26}px;align-items:center"><span class="lq">QUAC</span><div><h2 class="t3 ap">Con 5 cuotas 0% interés</h2><p class="small ap" style="margin-top:6px">Compra hoy lo que te gusta y págalo en 5 cuotas quincenales, sin intereses ni aval.</p></div></div><span class="btn ap">${boton}</span></div></section>`;
+const ayuda = (m, P) => `<section class="sec" data-b="ayuda">${P()}<div class="hlp"><div><h2 class="t3 ap">¿Necesitas ayuda con tu compra?</h2><p class="small ap">Un asesor está listo para ayudarte con tallas, disponibilidad y envíos. Lunes a viernes de 8:00 a.m. a 6:30 p.m., sábados de 8:30 a.m. a 5:30 p.m.</p><span class="btn ap">Habla con un asesor</span></div><div><h2 class="t3 ap">¿Prefieres ver y medirte en tienda?</h2><p class="small ap">Mira qué tienda STIRPE te queda más cerca y si tiene tu talla antes de ir.</p><span class="btn o ap">Encuentra una tienda</span></div></div></section>`;
+const news = (m, P) => `<section class="sec" data-b="news">${P()}<div class="nl"><div><h2 class="t1 ap">Regístrate y recibe 15% de descuento</h2><p class="ds ap">Descubre tendencias, promociones y mucho más</p></div><div><div class="fld"><label>Correo electrónico</label>tucorreo@ejemplo.com</div><span class="btn ap" style="width:100%">Suscribirme</span></div></div></section>`;
+const migas = (g) => `<div class="migas df" data-b="migas" style="display:block;outline-offset:-3px">Inicio &gt; ${g}</div>`;
+const cabecera = (m, P, g, sub, ctas, chips) => `<section class="sec" data-b="cab">${P()}<div class="lh"><div><h1 class="t1 ap" style="margin:0">${g.toUpperCase()}</h1><p class="ds ap">${sub}</p><div class="btns" style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">${ctas.map((c, i) => `<span class="btn ${i ? 'o' : ''} ap">${c}</span>`).join('')}</div><div class="chips">${chips.slice(0, m ? 6 : 10).map(c => `<span class="ap">${c}</span>`).join('')}</div></div><div class="im" style="--c:#8f9a96">dos fotos de portada</div></div></section>`;
+const looks = (m, P, nombres) => `<section class="sec" data-b="looks">${P()}<div class="rh"><div><h2 class="t1 ap">Compra el look</h2><p class="ds ap">Outfits completos para llevar de una vez. Toca uno para ver sus prendas.</p></div><span class="vt ap">Ver todos los looks</span></div><div class="lks">${nombres.slice(0, m ? 2 : 3).map((n, i) => `<div><div class="im" style="--c:${COLC[i + 1]}">figurín del look</div><b class="ap">${n}</b><small class="ap">4 prendas</small></div>`).join('')}</div></section>`;
+const seo = (m, P, g) => `<section class="sec" data-b="seo">${P()}<div class="seo"><span class="ap">Ropa y tenis para ${g.toLowerCase()} en STIRPE</span><span style="font-size:${m ? 14 : 30}px">⌄</span></div><p class="small" style="margin-top:4px">Texto SEO plegado: se abre al tocar el título.</p></section>`;
+const banner = (m, P, c) => `<section data-b="ban"><div class="hero" style="height:${m ? 190 : 300}px;color:#fff">${P()}<div class="media" style="--c:${c}"></div><div class="hc" style="bottom:${m ? 16 : 40}px"><div class="btns"><span class="btn w ap">Comprar ahora</span></div></div></div></section>`;
+
+const FT = { atencion: ['Whatsapp', 'Servicio al cliente', 'Horario de atención', 'Radicación PQRS'], info: ['Solicita tu cupo QUAC', 'Paga tu cuota QUAC', 'Encuentra una tienda', 'Preguntas frecuentes', 'Medios de pago autorizados'], pol: ['Tratamiento de datos', 'Política de cambios', 'Política de envíos', 'Política de descuentos', 'Reversión de pagos', 'Derecho al retracto'] };
+const ftr = (m, { pagos = 'plate' } = {}) => {
+  const pg = ['VISA', 'Mastercard', 'AMEX', 'Diners', 'PSE', 'Bancolombia', 'Efecty', 'QUAC'].map(x => pagos === 'white' ? `<span class="wh">${x}</span>` : `<span class="pl">${x}</span>`).join('');
+  const col = (t, xs, ultimo) => m ? `<div class="ac"><span>${t}</span><span>⌄</span></div>` : `<div><h3>${t}</h3><ul>${xs.map(x => `<li>${x}</li>`).join('')}${ultimo ? `<li class="ap" style="color:#fff;text-decoration:underline">${ultimo}</li>` : ''}</ul></div>`;
+  return `<footer class="ft" data-b="ft"><div class="fc"><div><span class="logo">STIRPE</span><p style="margin-top:12px;color:#d9d5d0">Moda que habla por ti. Stirpe es estilo, marcas y actitud en un solo lugar.</p><div class="soc"><i></i><i></i><i></i></div><div class="fwa"><span class="wi"></span><span><small class="df">Asesoría por WhatsApp</small>321 392 7795</span></div></div>${col('Atención al cliente', FT.atencion)}${col('Información', FT.info)}${col('Políticas', FT.pol, 'Todas las políticas')}</div><div class="pay"><b>Medios de pago</b>${pg}</div></footer>`;
+};
+
+/* ---------- páginas completas ---------- */
+function PAGE(pag, f, m, o = {}) {
+  let k = 0; const P = () => `<i class="pin">${++k}</i>`;
+  const g = pag === 'hombre' ? 'Hombre' : pag === 'mujer' ? 'Mujer' : null;
+  const H = hdr(m, o.hdr || {});
+  let B = '';
+  const vendido = (d = 'Lo más vendido de hombre y mujer') => rail(m, P, { t: 'Lo más <b>vendido</b>', d, key: 'vendido' });
+  if (pag === 'home' && f === 'prod') {
+    B = hero(m, P) + cats(m, P, { prod: true, tab: o.tab || 0 }) + vendido() + quac(m, P, 'Ver más') + marq(m, P) + benef(m, P);
+  } else if (pag === 'home') {
+    B = heroCar(m, P, o.hero || {}) + benef(m, P) + vendido() + cats(m, P, { prod: false, tab: o.tab || 0 }) +
+      colec(m, P, [{ eb: 'Hombre y mujer', t: 'ESENCIALES', x: 'Los básicos que no salen de tu clóset y las referencias que volvieron porque se agotaron.', c: 'Ver Esenciales', alt: 'gorras y básicos' }]) +
+      ocas(m, P) + marcasDest(m, P) + marq(m, P, { label: true, pin: false }) + quac(m, P, 'Solicita tu cupo QUAC') + ayuda(m, P) + news(m, P);
+  } else if (f === 'prod') {
+    const nuevo = (t, d, key) => rail(m, P, { t, d, key });
+    B = migas(g) + hero(m, P, { ctas: ['Comprar ahora'] }) + nuevo('Lo más <b>nuevo</b>', 'Descubre nuestros recién llegados', 'n1') + cats(m, P, { prod: true, tabs: [g] }) + quac(m, P, 'Ver más') +
+      vendido('Lo más vendido de ' + g.toLowerCase()) + banner(m, P, '#6b5b4a') + nuevo('Lo más <b>nuevo</b>', 'Descubre nuestros recién llegados', 'n2') + banner(m, P, '#3f5a5a') +
+      nuevo('Lo más <b>nuevo de tenis</b>', 'Nuestros recién llegados', 'n3') + banner(m, P, '#5a4a6b') + nuevo('Lo más <b>nuevo en gorras</b>', 'Nuestros recién llegados', 'n4') + marq(m, P) + benef(m, P);
+  } else {
+    const H2 = g === 'Hombre';
+    B = migas(g) + cabecera(m, P, g, H2 ? 'Tenis, ropa y accesorios de las marcas que más te gustan, para el día a día, el trabajo o la noche.' : 'Tenis, prendas y accesorios para armar tus looks de todos los días y de los planes de fin de año.', ['Ver todo ' + g.toLowerCase(), 'Lo más nuevo'], H2 ? ['Ver todo', 'Tenis', 'Camisetas', 'Camisas', 'Chaquetas', 'Jeans', 'Pantalones', 'Gorras', 'Morrales', 'Sale'] : ['Ver todo', 'Tenis', 'Blusas', 'Faldas', 'Chaquetas', 'Jeans', 'Pantalones', 'Gorras', 'Morrales', 'Sale']) +
+      cats(m, P, { prod: false, tabs: [g] }) + vendido('Lo más vendido de ' + g.toLowerCase()) +
+      colec(m, P, [{ eb: g, t: 'ESENCIALES', x: 'Los básicos que no salen de tu clóset y las referencias que volvieron.', c: 'Ver Esenciales', alt: 'gorras y básicos' }, { eb: g, t: 'SALE', x: 'Tenis, ropa y accesorios con descuento por tiempo limitado. Unidades limitadas.', c: 'Ver sale ' + g.toLowerCase(), alt: 'jeans en descuento' }]) +
+      looks(m, P, H2 ? ['Cream Weekend', 'Cargo Signal', 'Night Commute'] : ['Blue Line', 'Tie-Dye Muse', 'Track Club']) +
+      rail(m, P, { t: 'Lo más <b>nuevo</b>', d: 'Descubre nuestros recién llegados', key: 'nuevo' }) + marq(m, P) + quac(m, P, 'Solicita tu cupo QUAC') + benef(m, P) + seo(m, P, g);
+  }
+  return H + B + ftr(m, { pagos: f === 'ej' ? 'white' : 'plate' });
+}
+const ERR = m => hdr(m) + `<div class="err" role="alert"><div class="circ">!</div><h1 class="df">No pudimos cargar esta página</h1><p class="df">Algo falló de nuestro lado. Prueba de nuevo en unos minutos.</p><span class="btn tap df">Reintentar</span></div>` + ftr(m);
+
+/* ---------- bloques por página (lista de pines) ---------- */
+const BLQ = {
+  prod: {
+    home: [['Héroe fijo (video) con «Hombre» y «Mujer»', 'API'], ['Categorías «Explora nuestras categorías», pestañas Hombre y Mujer', 'API'], ['«Lo más vendido»', 'API'], ['Quac «Con 5 cuotas 0% interés», botón «Ver más»', 'API'], ['Marquesina de marcas', 'API'], ['Beneficios (3)', 'API']],
+    hombre: [['Héroe fijo (video) con «Comprar ahora»', 'API'], ['«Lo más nuevo»', 'API'], ['Categorías (solo Hombre, sin pestañas)', 'API'], ['Quac', 'API'], ['«Lo más vendido»', 'API'], ['Banner de campaña «Comprar ahora»', 'API'], ['«Lo más nuevo»', 'API'], ['Banner de campaña', 'API'], ['«Lo más nuevo de tenis»', 'API'], ['Banner de campaña', 'API'], ['«Lo más nuevo en gorras»', 'API'], ['Marquesina de marcas', 'API'], ['Beneficios (3)', 'API']]
+  },
+  ej: {
+    home: [['Carrusel de 3 slides (Good Season, Regalos, Looks)', 'tipo nuevo'], ['Beneficios (3)', 'API'], ['«Lo más vendido»', 'API'], ['«Compra por categoría» con pestañas Hombre y Mujer', 'API'], ['Esenciales', 'tipo nuevo'], ['«Compra por ocasión»', 'tipo nuevo'], ['«Nuestras marcas»: 4 tarjetas, «Y muchas más» y marquesina', 'tipo nuevo + API'], ['Quac en fondo claro, «Solicita tu cupo QUAC»', 'API'], ['«Ayuda y tiendas»', 'tipo nuevo'], ['Newsletter, label «Correo electrónico»', 'API']],
+    hombre: [['Cabecera de portada: título, subtítulo, 2 botones, 10 chips', 'tipo nuevo'], ['Categorías (solo Hombre)', 'API'], ['«Lo más vendido»', 'API'], ['Esenciales y Sale', 'tipo nuevo'], ['«Compra el look» (3 looks, «4 prendas»)', 'tipo nuevo'], ['«Lo más nuevo»', 'API'], ['Marquesina de marcas', 'API'], ['Quac', 'API'], ['Beneficios (3)', 'API'], ['Texto SEO plegado', 'tipo nuevo']]
+  }
+};
+BLQ.prod.mujer = BLQ.prod.hombre; BLQ.ej.mujer = BLQ.ej.hombre;
+const lista = (f, pag) => `<ol class="bl">${BLQ[f][pag].map((b, i) => `<li><i>${i + 1}</i><span>${b[0]} <small>· ${b[1]}</small></span></li>`).join('')}</ol>`;
+const PUERTO = { prod: 3003, ej: 3004 };
+const RUTA = { home: '/', hombre: '/hombre-home', mujer: '/mujer-home' };
+const url = (f, pag) => `localhost:${PUERTO[f]}${RUTA[pag]}`;
+
+/* ---------- compra rápida (la tarjeta y el cajón vienen de RS-003) ---------- */
+const panelTallas = (est, sel = null, tap = null) => `<div class="qpn"><p style="display:flex;justify-content:space-between"><b style="font-size:20px;letter-spacing:.12em">ELIGE TU TALLA</b><u class="small">Guía de tallas</u></p><div class="tl">${['38', '39', '40', '41', '42', '43'].map(t => `<b class="${t === '41' ? 'off' : ''} ${sel === t ? 'sel' : ''} ${tap === t ? 'tap' : ''}">${t}</b>`).join('')}</div>${est === 'ing' ? '<div class="st" style="background:#111">Agregando…</div>' : est === 'ok' ? '<div class="st" style="background:#2e6b47">✓ Agregado</div>' : ''}</div>`;
+const cajon = m => `<div class="scr"></div><aside class="dw"><div class="dh"><span>✓ Agregado a tu bolsa</span><span class="ico" style="width:30px;height:30px">${IC.x}</span></div><div class="li"><div class="im" style="--c:#b9a48c"></div><div><p class="small" style="letter-spacing:.1em">ADIDAS ORIGINALS</p><p style="font-weight:500">Tenis Samba OG</p><p class="small">Talla 42 · Cantidad 1</p><p style="font-weight:600">$449.900</p></div></div><div class="ft2"><p style="display:flex;justify-content:space-between;font-weight:600"><span>Subtotal (1 producto)</span><span>$449.900</span></p><span class="btn">Ver bolsa y pagar</span><span class="btn o">Seguir comprando</span></div></aside>`;
+const hojaCel = () => `<div class="scr"></div><div class="hoja"><div style="width:40px;height:4px;background:#e6e2dd;margin:0 auto 10px"></div><div style="display:flex;gap:10px"><div class="im" style="--c:#b9a48c;width:60px;height:60px;flex:none"></div><div><p class="small">ADIDAS ORIGINALS</p><p style="font-weight:500">Tenis Samba OG</p><p class="small">$449.900</p></div></div><p style="font-weight:600;margin-top:10px">ELIGE TU TALLA</p><div class="qpn" style="margin:6px 0 0"><div class="tl">${['38', '39', '40', '41', '42', '43'].map(t => `<b class="${t === '41' ? 'off' : ''} ${t === '42' ? 'tap' : ''}">${t}</b>`).join('')}</div></div></div>`;
+
+/* ---------- estado y selectores ---------- */
+const ST = { pag: 'home', fuente: 'prod' };
+const seg = (nombre, opts) => `<span class="seg">${opts.map(o => `<button type="button" data-ctl="${nombre}" data-v="${o[0]}" class="${ST[nombre] === o[0] ? 'on' : ''}">${o[1]}</button>`).join('')}</span>`;
+const selPag = () => `<div class="ctl"><span><b>Página</b>${seg('pag', [['home', 'Home'], ['hombre', '/hombre-home'], ['mujer', '/mujer-home']])}</span><span><b>Versión</b>${seg('fuente', [['prod', 'Producción hoy · 3003, API de DEV'], ['ej', 'DEV con respuesta de ejemplo · 3004']])}</span></div>`;
+const aviso = (c) => ST.fuente === c.fuente0 ? '' : `<div class="blq bg-rose-50 border border-rose-200"><b>Vista de referencia, no se prueba en este caso.</b> ${c.fuente0 === 'prod' ? 'Así se verá con los tipos nuevos; se prueba en el caso 2 (<code>localhost:3004</code>).' : 'Así se ve con lo que manda el API hoy; se prueba en el caso 1 (<code>localhost:3003</code>).'}</div>`;
+const leyenda = `<div class="leyenda"><span class="k k-api">texto que manda el API</span><span class="k k-df">texto por defecto del front (el API no lo manda)</span><span>círculo azul = número del bloque, en el orden en que llega</span></div>`;
+
+/* ---------- casos ---------- */
+const CASOS = [
+{
+  id: 'antes', tab: 'Antes de empezar', titulo: 'Antes de empezar',
+  html: () => `
+  <section class="rounded-xl border bg-white p-6 space-y-4 text-sm">
+    <h2 class="text-lg font-bold">Antes de empezar</h2>
+    <p>Sin SQL: este REQ no toca el API ni la base de datos, ni agrega variables de entorno ni permisos (<code>API_MOCK</code> ya existía desde RS-002; con <code>true</code> las portadas usan la respuesta de ejemplo y en el build de PROD no hace nada). Sin usuario: no hace falta pedir cédula, buzones ni cuentas. No se desplegó a DEV: todo se prueba en local, con dos servidores sobre el mismo build.</p>
+    <pre class="devtools"><span class="c"># stirpe-web</span>
+git fetch origin &amp;&amp; git checkout feature/RS-004
+pnpm install
+pnpm test &amp;&amp; pnpm lint                  <span class="c"># 469 tests en 55 archivos; lint incluye sin-hex</span>
+<span class="c"># Dos servidores sobre el mismo build: API de DEV y respuesta de ejemplo</span>
+npx nuxt build
+PORT=3003 node --env-file=.env .output/server/index.mjs
+PORT=3004 NUXT_API_MOCK=true node --env-file=.env .output/server/index.mjs
+<span class="c"># Capturas: hacen su propio build, así que hay que apagar 3003 y 3004 antes</span>
+pnpm test:visual                        <span class="c"># 237 en verde el 2026-12-24</span></pre>
+    <ul class="list-disc pl-5 space-y-1">
+      <li><b>Acceso:</b> <code>localhost:3003</code> (producción simulada, contra el API de DEV) y <code>localhost:3004</code> (respuesta de ejemplo). En DevTools, 390 px para celular y 1440 px para escritorio. Usa el <code>.env</code> local de siempre: no hay valores nuevos.</li>
+      <li><b>Un build rompe los servidores encendidos:</b> <code>nuxt build</code> o <code>pnpm test:visual</code> reemplaza <code>.output</code> y los servidores que estaban prendidos responden 500 en <code>/_nuxt/builds/meta</code>. Reinícialos.</li>
+      <li><b>Dónde mirar:</b> DevTools → Network para las peticiones de la portada (<code>/api/home</code>, <code>/api/home/hombre</code>, <code>/api/home/mujer</code> al navegar dentro del sitio); Console para <code>dataLayer</code>; Rendering para <code>prefers-reduced-motion</code>.</li>
+      <li><b>Agregar al carrito en DEV es real:</b> crea bolsas reales en el API de DEV. Nunca en PROD (caso 4).</li>
+      <li><b>Ficha del API que falta:</b> los 8 tipos nuevos solo se ven con la respuesta de ejemplo hasta que get-api los mande (RS-014 y RS-016); el detalle campo por campo está en <code>requirements/RS-004/api-pendiente.md</code>.</li>
+    </ul>
+    <h3 class="font-bold pt-2">Visto bueno antes del merge (qa.md §5): si 1 o 2 no dan, no hay merge</h3>
+    <div class="fila">
+      ${dev('Terminal · la respuesta de ejemplo no está en PROD (criterio 13)', `GITHUB_WORKFLOW="Deploy to PROD" npx nuxt build<br>grep -rl "home-hombre\\|Respuesta de ejemplo" .output<br><span class="g">→ (no devuelve nada)</span><br>ls .output/public/ejemplo<br><span class="g">→ no existe</span><br><span class="c">// el build reemplaza .output: reinicia 3003 y 3004</span>`, 430, 150)}
+      ${dev('Console · analítica igual que antes (criterio 8)', `<span class="c">// Home, contra el API de DEV:</span><br>view_promotion <span class="g">banner, con su id del API</span><br>view_item_list <span class="g">18</span><br>view_promotion <span class="g">por marca y de beneficios</span><br><span class="c">// /hombre-home:</span><br>view_item_list <span class="g">37, 35, 33, 31 y 29</span><br>view_promotion <span class="g">de sus 4 banners</span>`, 400, 150)}
+    </div>
+    <p class="font-semibold pt-1">3. LCP móvil del Home (criterio 12, según D21): mediana de 6 corridas alternadas, en local contra el API de DEV. Ya está medido; no se repite aquí.</p>
+    <table class="t" style="max-width:640px"><tr><th>Página</th><th>RS-002</th><th>RS-004</th></tr><tr><td>Home</td><td>18,2 s</td><td>17,0 s (techo 19,97 s)</td></tr><tr><td>Hombre</td><td>(no se medía)</td><td>19,6 s, primera base</td></tr><tr><td>Mujer</td><td>(no se medía)</td><td>19,8 s, primera base</td></tr></table>
+    <p class="text-gray-600">El techo fijo de 13,75 s ya no aplica: RS-002 tampoco lo cumple en ese entorno. En Hombre y Mujer el LCP es el video del API, que llega sin póster. Rollback: volver a desplegar <code>feature/RS-003</code> (<code>a5f5944</code>); no hay datos que revertir.</p>
+  </section>`
+},
+{
+  id: 'c1', tab: '1 · Portadas con lo que manda el API', titulo: '1 · Las portadas con lo que manda el API (el problema original)', fuente0: 'prod',
+  para: 'En producción las portadas pintan las secciones que el API manda hoy, en el orden en que llegan, con el diseño nuevo. Es el problema original del REQ: ningún bloque de la maqueta aparece sin tipo.',
+  preparar: 'Servidor en <code>localhost:3003</code> (API de DEV). Escritorio a 1440 px y celular a 390 px, sin usuario. Cambia la página con el selector.',
+  pasos: (c) => {
+    const f = ST.fuente, p = ST.pag, u = url(f, p);
+    const cap = f === 'prod'
+      ? { home: 'Home en 1440 px: 6 bloques en el orden del API (círculos azules).', hombre: `El primer banner es el héroe fijo; los otros 3 son banners de campaña entre carriles; arriba dice «Inicio > ${p === 'hombre' ? 'Hombre' : 'Mujer'}».`, mujer: 'Mujer: el mismo patrón que Hombre, con «Inicio > Mujer» arriba y categorías solo de Mujer.' }[p === 'mujer' ? 'mujer' : p]
+      : 'Cómo se verá con la respuesta de ejemplo (referencia).';
+    const json = f === 'prod' && p === 'home' ? dev('Network · respuesta del Home (id · sectionType, en orden)', `bannerData11796827329 · BannerHero<br>categories · SectionCategories<br>18 · SectionShowcaseProduct<br>quac_banner · SectionBannerQuac<br>24 · SectionBrandsSlider<br>purchasePromiseData · SectionPurchasePromise<br><span class="c">// 6 secciones: es lo que el front debe pintar, en este orden</span>`, 360, 190) : '';
+    return fila(
+      paso('toca', `Abre <code>${u}</code> a 1440 px.`, dev('Navegador · 1440 px', `<span class="g">${u}</span><br><span class="c">// sin usuario; recarga con Cmd+Shift+R si venías de otro build</span>`, 300, 90)),
+      paso('ver', cap, pant(u, PAGE(p, f, false), { h: 560 })),
+      paso('ver', 'En 390 px: el mismo orden, a una columna; el margen lateral es de 16 px.', pant(u, PAGE(p, f, true), { m: true, h: 560 })),
+      f === 'prod' ? paso('no', 'No debe verse ningún bloque de la maqueta sin datos: ocasiones, colecciones, ayuda y tiendas, looks, cabecera de portada ni texto SEO. Son tipos nuevos y el API de hoy no los manda.', `<div class="vent" style="width:300px"><div class="barra"><i></i><i></i><i></i><span>${u}</span></div><div style="padding:14px;background:#fff"><div class="s d" style="zoom:.2;width:1440px;font-size:24px"><div class="ghost">Ocasiones · Colecciones · Ayuda y tiendas · Looks · Cabecera · Texto SEO<br>no deben aparecer</div></div></div></div>`) : ''
+    ) + (json ? filaSuelta(json) : '') + `<div class="space-y-2"><p class="font-semibold text-sm">Bloques en orden · ${u}</p>${lista(f, p === 'mujer' ? 'hombre' : p)}</div>`;
+  },
+  pasa: 'El Home pinta 6 bloques en el orden del API: héroe, categorías, «Lo más vendido», Quac, marcas y beneficios. En <code>/hombre-home</code> el primer banner es el héroe fijo, los otros 3 son banners de campaña entre carriles y arriba dice «Inicio > Hombre». Ningún bloque de la maqueta aparece sin tipo.',
+  falla: 'Falta un bloque del API o sale fuera de orden. Un banner de campaña sale como héroe, o el héroe se repite. Aparece un bloque vacío o un bloque de la maqueta sin datos. Falta «Inicio > Hombre» o «Inicio > Mujer». A 390 px el contenido toca el borde de la pantalla.',
+  noError: '<b>En producción las portadas se ven «incompletas»:</b> es a propósito. Sin RS-014, los 8 tipos nuevos no salen y el Home queda con sus 6 bloques; para ver la maqueta completa se usa la respuesta de ejemplo (caso 2). <b>El beneficio «Cómo comprar» habla de devoluciones:</b> es un texto del API y lo corrige el operador. <b>Hombre y Mujer pesan más al cargar:</b> el héroe es un video que el API manda sin póster (ver LCP en «Antes de empezar»).'
+},
+{
+  id: 'c2', tab: '2 · Maqueta completa con la respuesta de ejemplo', titulo: '2 · La maqueta completa con la respuesta de ejemplo', fuente0: 'ej',
+  para: 'Con <code>NUXT_API_MOCK=true</code> las tres portadas traen los tipos nuevos: el Home trae 10 bloques; Hombre y Mujer, la cabecera de portada, los looks y el texto SEO plegado.',
+  preparar: 'Servidor en <code>localhost:3004</code> (<code>NUXT_API_MOCK=true</code>). Escritorio a 1440 px y celular a 390 px. Cambia la página con el selector.',
+  pasos: () => {
+    const f = ST.fuente, p = ST.pag, u = url(f, p);
+    const cap = f === 'ej' ? { home: 'Home en 1440 px: 10 bloques en el orden del mockup. Desplaza la pantalla para verlos todos.', hombre: 'Hombre: cabecera de portada con chips, categorías, «Lo más vendido», Esenciales y Sale, looks, «Lo más nuevo», marquesina, Quac, beneficios y el texto SEO plegado.', mujer: 'Mujer: igual que Hombre, con sus textos («MUJER», «Blue Line», «Tie-Dye Muse», «Track Club»).' }[p] : 'Lo que llega hoy en producción (referencia).';
+    const tabsPaso = p === 'home' && f === 'ej' ? [paso('toca', 'En «Compra por categoría», toca la pestaña «Mujer».', pant(u, PAGE('home', 'ej', false, { tab: 0 }), { h: 440, foco: 'cats' })), paso('ver', 'La lista cambia a las categorías de Mujer (9); «Mujer» queda en negro. En Hombre y Mujer no hay pestañas: es una sola ruta.', pant(u, PAGE('home', 'ej', false, { tab: 1 }), { h: 440, foco: 'cats' }))] : [];
+    return fila(
+      paso('toca', `Abre <code>${u}</code> a 1440 px.`, dev('Navegador · 1440 px', `<span class="g">${u}</span><br><span class="c">// servidor con NUXT_API_MOCK=true</span>`, 300, 90)),
+      paso('ver', cap, pant(u, PAGE(p, f, false), { h: 560 })),
+      paso('ver', 'En 390 px: una columna, margen de 16 px; los carriles se deslizan y «Ver marca» no va (la tarjeta entera es el enlace).', pant(u, PAGE(p, f, true), { m: true, h: 560 }))
+    ) + (tabsPaso.length ? fila(...tabsPaso) : '') + `<div class="space-y-2"><p class="font-semibold text-sm">Bloques en orden · ${u}</p>${lista(f, p === 'mujer' ? 'hombre' : p)}</div>`;
+  },
+  pasa: 'En 3004 el Home trae 10 bloques en este orden: carrusel de 3 slides, beneficios, «Lo más vendido», «Compra por categoría» con pestañas Hombre y Mujer, Esenciales, «Compra por ocasión», «Nuestras marcas» (4 tarjetas, «Y muchas más» y la marquesina), Quac en fondo claro, «Ayuda y tiendas» y el newsletter con el label «Correo electrónico». <code>/hombre-home</code> y <code>/mujer-home</code> salen con la cabecera de portada, los looks y el texto SEO plegado.',
+  falla: 'Falta alguno de los bloques o están en otro orden. Las pestañas no cambian la lista. La cabecera de portada, los looks o el texto SEO no salen en Hombre o Mujer. El texto SEO sale abierto. El Quac sale sobre fondo oscuro o su logo no se ve.',
+  noError: '<b>Esta vista no existe en producción:</b> los tipos nuevos solo salen con la respuesta de ejemplo (<code>API_MOCK=true</code>) hasta que RS-014 y RS-016 los entreguen. <b>Los textos de promesa comercial y las fotos son de ejemplo</b> (marcadas con borde punteado: vienen del JSON de ejemplo).'
+},
+{
+  id: 'c3', tab: '3 · Carrusel y movimiento', titulo: '3 · Carrusel y movimiento (criterios 4 a 6)', fuente0: 'ej',
+  para: 'El carrusel se detiene con el mouse encima y sigue donde iba; con movimiento reducido queda quieto en la slide 1 y sin video; si el video no carga, se ve el póster con los textos y los botones.',
+  preparar: 'Servidor en <code>localhost:3004</code>, escritorio a 1440 px, en el Home (<code>/</code>). Cada slide dura cerca de 7 s. No hay botón de pausa (D22).',
+  pasos: () => {
+    const u = 'localhost:3004/', h = 290;
+    const dtn = (t, c) => dev(t, c, 360, 120);
+    return fila(
+      paso('toca', 'Con el mouse encima del carrusel (la etiqueta azul marca que el mouse está encima).', pant(u, hdr(false) + heroCar(false, () => '', { si: 0, pct: 40, hold: true }), { h })),
+      paso('ver', 'La barra de progreso se detiene y queda donde iba (40 %). Mientras el mouse está encima, la slide no cambia.', pant(u, hdr(false) + heroCar(false, () => '', { si: 0, pct: 40, hold: true }), { h })),
+      paso('ver', 'Al sacar el mouse la barra sigue desde donde iba, no desde cero: a los segundos pasa a la slide 2 («Regalos», título a la derecha, botón «Ver regalos»).', pant(u, hdr(false) + heroCar(false, () => '', { si: 1, pct: 25 }), { h }))
+    ) + fila(
+      paso('dev', 'DevTools → ⋮ → More tools → Rendering → «Emulate CSS media feature prefers-reduced-motion» = reduce. Recarga la página.', dtn('Rendering', `Emulate CSS media feature<br>prefers-reduced-motion:<br><span class="y">[ prefers-reduced-motion: reduce ]</span>`)),
+      paso('ver', 'El carrusel queda quieto en la slide 1 («Good Season»): sin avance de la barra y sin video (póster fijo). Los segmentos «02 Regalos» y «03 Looks» siguen sirviendo para cambiar de slide.', pant(u, hdr(false) + heroCar(false, () => '', { si: 0, pct: 0, estado: 'póster, sin video' }), { h }))
+    ) + fila(
+      paso('dev', 'DevTools → Network → clic derecho en un video → Block request URL con el patrón <code>*.mp4</code>. Recarga.', dtn('Network · Request blocking', `<span class="y">[x] *.mp4</span><br><br><span class="c">// el video del carrusel queda bloqueado</span>`)),
+      paso('ver', 'Se ve el póster de la slide 1 con sus textos («El mejor momento del año», «GOOD SEASON») y los botones «Comprar Hombre» y «Comprar Mujer».', pant(u, hdr(false) + heroCar(false, () => '', { si: 0, pct: 20, estado: 'póster (video bloqueado)' }), { h })),
+      paso('ver', 'En la consola no aparecen errores nuevos de la app. (El error de red del <code>.mp4</code> bloqueado sí es esperado.)', dtn('Console', `<span class="c">// filtra por «Errors»</span><br><span class="r">GET …/hero.mp4 net::ERR_BLOCKED_BY_CLIENT</span> <span class="c">← esperado</span><br><span class="g">(sin otros errores de la app)</span>`))
+    );
+  },
+  pasa: 'Con el mouse encima, la barra se detiene y, al salir, sigue desde donde iba. Con <code>prefers-reduced-motion: reduce</code> el carrusel queda quieto en la slide 1 y sin video. Con <code>*.mp4</code> bloqueado se ve el póster con los textos y «Comprar Hombre» / «Comprar Mujer», sin errores nuevos de la app (verificado el 2026-12-24 en 3004).',
+  falla: 'La barra sigue avanzando con el mouse encima, o vuelve a cero al salir. Con movimiento reducido el carrusel sigue avanzando o reproduce el video. Con el video bloqueado la slide queda en negro, sin textos o sin botones, o la consola muestra errores nuevos de la app.',
+  noError: '<b>El carrusel no se puede pausar en celular:</b> no tiene botón por decisión del arquitecto (D22). Choca con WCAG 2.2.2 y está aceptado. <b>Hombre y Mujer con LCP de video:</b> el API manda el héroe de video sin póster; se arregla mandando <code>poster</code> desde el API.'
+},
+{
+  id: 'c4', tab: '4 · Agregar desde un carril', titulo: '4 · Agregar desde un carril (criterio 7, sin probar todavía)', fuente0: 'prod',
+  para: 'En «Lo más vendido», el «+» de la tarjeta abre las tallas; al tocar una talla se agrega y se abre el cajón de RS-003, con un solo <code>add_to_cart</code>. Esto crea una bolsa real en DEV: se hace en DEV, nunca en PROD.',
+  preparar: 'Servidor en <code>localhost:3003</code> (API de DEV), escritorio a 1440 px y luego 390 px, en el Home, con la bolsa vacía. Abre la consola para <code>dataLayer</code>.',
+  pasos: () => {
+    const u = 'localhost:3003/';
+    const sec = (panel, tap) => hdr(false, { }) + rail(false, () => '', { t: 'Lo más <b>vendido</b>', d: 'Lo más vendido de hombre y mujer', key: 'rail', tap, n: 5, panel });
+    return fila(
+      paso('toca', 'En «Lo más vendido», toca el «+» de una tarjeta (círculo azul).', pant(u, sec('', true), { h: 330, foco: 'rail' })),
+      paso('ver', 'Se despliega «ELIGE TU TALLA» con «Guía de tallas»; la 41 está agotada (tachada, no responde). Toca la 42.', pant(u, sec(panelTallas('', null, '42'), false), { h: 330, foco: 'rail' })),
+      paso('ver', 'Mientras agrega, «Agregando…»; después «Agregado».', pant(u, sec(panelTallas('ing', '42'), false), { h: 330, foco: 'rail' })),
+      paso('ver', 'Se abre el cajón «Agregado a tu bolsa» de RS-003: Tenis Samba OG, Talla 42 · Cantidad 1, «Ver bolsa y pagar» y «Seguir comprando».', pant(u, hdr(false) + rail(false, () => '', { t: 'Lo más <b>vendido</b>', d: 'Lo más vendido de hombre y mujer', key: 'rail' }) + cajon(false), { h: 330, foco: 'rail' }))
+    ) + fila(
+      paso('toca', 'En 390 px el «+» abre la hoja desde abajo, no el panel. Toca la 42.', pant(u, hdr(true) + rail(true, () => '', { t: 'Lo más <b>vendido</b>', d: 'Lo más vendido de hombre y mujer', key: 'rail' }) + hojaCel(), { m: true, h: 420, foco: 'rail' })),
+      paso('dev', 'En la consola cuenta los eventos: debe haber uno solo.', dev('Console · analítica una vez por agregado', `dataLayer.filter(e =&gt; e.event === 'add_to_cart')<br><span class="g">→ 1 elemento</span><br><span class="c">// repite el agregado: cada vez, un elemento más; nunca dos juntos</span>`, 380, 130))
+    );
+  },
+  pasa: 'En «Lo más vendido» el «+» abre las tallas, una talla agrega y se abre el cajón de RS-003. En <code>dataLayer</code> sale <code>add_to_cart</code> una vez por agregado. En celular se abre la hoja en vez del panel.',
+  falla: 'El «+» o la talla llevan al detalle del producto. No se abre el cajón, o sale la ventanita vieja. <code>add_to_cart</code> sale dos veces o no sale. El carril no responde al toque.',
+  noError: '<b>Esto crea una bolsa real en DEV</b> y manda eventos reales: se prueba en DEV, nunca en PROD. <b>Este caso aún no se probó</b> (criterio 7 abierto; se cierra en DEV, si se despliega).'
+},
+{
+  id: 'c5', tab: '5 · API caído', titulo: '5 · API caído', fuente0: 'prod',
+  para: 'Si el API de Home falla, la página no queda en blanco: entre el header y el footer sale «No pudimos cargar esta página» con «Reintentar», el servidor responde 503 sin caché y el HTML lleva <code>noindex</code>.',
+  preparar: 'Levanta una copia contra un API inexistente: <code>NUXT_PUBLIC_API_BASE_URL=http://127.0.0.1:9 PORT=3010 node --env-file=.env .output/server/index.mjs</code> (el mismo build de arriba). Escritorio a 1440 px y 390 px.',
+  pasos: () => {
+    const u = 'localhost:3010/';
+    return fila(
+      paso('toca', 'Abre <code>localhost:3010/</code> (el API apunta a un puerto sin servicio).', dev('Navegador', `<span class="g">localhost:3010/</span><br><span class="c">// NUXT_PUBLIC_API_BASE_URL=http://127.0.0.1:9</span>`, 300, 90)),
+      paso('error', 'Entre el header y el footer sale el aviso: ícono, «No pudimos cargar esta página», el texto y «Reintentar».', pant(u, ERR(false), { h: 540 })),
+      paso('error', 'En 390 px, igual, a una columna.', pant(u, ERR(true), { m: true, h: 540 }))
+    ) + fila(
+      paso('dev', 'En una terminal revisa la respuesta del servidor.', dev('Terminal', `curl -sD - -o /dev/null localhost:3010/<br><span class="g">HTTP/1.1 503</span> <span class="c">← estado</span><br><span class="g">cache-control: no-store</span><br><span class="c">// y en el HTML (ver código fuente): meta robots «noindex»</span>`, 430, 140)),
+      paso('toca', 'Toca «Reintentar» (círculo azul en la pantalla de arriba): vuelve a pedir la portada de la ruta; con el API aún caído sale el mismo aviso, sin recargar la página.', dev('Network', `<span class="y">petición de la portada</span> <span class="c">← pedido nuevo al tocar «Reintentar»</span><br><span class="r">503</span> <span class="c">→ el aviso se queda</span>`, 360, 110)),
+      paso('ver', 'Por navegación interna: si falla Mujer, el aviso sale solo en Mujer; el Home sigue pintando sus bloques. (qa.md no dice cómo hacer que falle solo Mujer: si no puedes forzarlo, anótalo en el reporte.)', pant('localhost:3010/mujer-home', ERR(false), { h: 330 }) + '')
+    );
+  },
+  pasa: 'Con el API caído, <code>/</code> muestra «No pudimos cargar esta página» entre el header y el footer, con «Reintentar». <code>curl</code> da <code>503</code> con <code>Cache-Control: no-store</code> y el HTML lleva <code>noindex</code>. «Reintentar» vuelve a pedir la portada. Si falla Mujer por navegación interna, el aviso sale solo en Mujer y no en el Home.',
+  falla: 'La página sale en blanco, sin header o sin footer. El servidor responde 200, o 503 con caché. Falta <code>noindex</code>. «Reintentar» no hace nada o recarga toda la página. El aviso de Mujer también aparece en el Home.',
+  noError: '<b>Dos pedidos por clic en «Reintentar»:</b> con el API caído, <code>$fetch</code> reintenta una vez los GET con 5xx. Pasa en todo el sitio, no es de este REQ. <b>El aviso es texto del front,</b> no del API (borde ámbar en la pantalla).'
+},
+{
+  id: 'c6', tab: '6 · Header y footer alineados', titulo: '6 · Header y footer alineados (D23, D24)', fuente0: 'ej',
+  para: 'La tira de avisos, la fila del menú, las secciones y el footer arrancan al mismo margen: 16 px en celular y 48 px desde 720 px. El header suma una barra de avance del scroll y su mega-menú no se cierra mientras el mouse está encima.',
+  preparar: 'Servidor en <code>localhost:3004</code> (o 3003: es igual). Escritorio a 1440 px y celular a 390 px. Las bandas azules de las pantallas marcan el margen que debe haber.',
+  pasos: () => {
+    const u = 'localhost:3004/';
+    const top = (m) => PAGE('home', 'ej', m, {});
+    const barra = (v) => pant(u, hdr(false, { avance: v }) + `<div style="height:60px"></div>`, { h: 70 });
+    return fila(
+      paso('ver', 'A 390 px la tira, la fila del menú, las secciones y el footer arrancan a 16 px (banda azul de cada lado).', pant(u, top(true), { m: true, h: 520, guias: true })),
+      paso('ver', 'Desde 720 px el margen es de 48 px, el mismo en la tira, la fila del menú y las secciones (el héroe va de borde a borde).', pant(u, top(false), { h: 520, guias: true })),
+      paso('ver', 'Footer: «Asesoría por WhatsApp» y el número bajo las redes; en la lista de políticas, «Todas las políticas» como una opción más. Mismo margen.', pant(u, top(false), { h: 520, guias: true, foco: 'ft' }))
+    ) + `<p class="font-semibold text-sm pt-1">Barra de avance: al bajar, la barra de 2 px bajo la fila del menú se llena con el scroll.</p>` + fila(
+      paso('ver', 'Arriba de la página: sin barra.', barra(0)), paso('ver', 'A la mitad del scroll: la barra llena la mitad.', barra(.5)), paso('ver', 'Al final de la página: la barra llega al borde derecho.', barra(1))
+    ) + `<p class="font-semibold text-sm pt-1">Mega-menú: no se cierra mientras el mouse esté sobre su área.</p>` + fila(
+      paso('toca', 'Pasa por «Hombre»: se abre el panel con DESTACADO, ROPA, ACCESORIOS, ZAPATOS y dos tarjetas.', pant(u, `<div style="position:relative;height:760px">${hdr(false, { mega: 'hombre' })}${megaPanel('hombre')}</div>`, { h: 400 })),
+      paso('ver', 'Baja rápido al panel: sigue abierto (no se cierra por el hueco entre el menú y el panel).', pant(u, `<div style="position:relative;height:760px">${hdr(false, { mega: 'hombre' })}${megaPanel('hombre')}</div>`, { h: 400 })),
+      paso('toca', 'Sal hacia el telón oscuro de abajo: el panel se cierra.', pant(u, `<div style="position:relative;height:760px">${hdr(false)}<div class="sec"><p class="t1">Home</p><p class="ds">El panel se cerró.</p></div></div>`, { h: 400 }))
+    );
+  },
+  pasa: 'A 390 px la tira, la fila del menú, las secciones y el footer arrancan a 16 px; desde 720 px, a 48 px. Al bajar, la barra de 2 px bajo la fila se llena con el scroll. Si pasas por «Hombre» y bajas rápido al panel, el mega-menú no se cierra; si sales al telón, se cierra.',
+  falla: 'Alguna franja (tira, menú, sección o footer) arranca a otro margen. La barra de avance no se mueve o llega al final antes de tiempo. El mega-menú se cierra al cruzar hacia el panel, o no se cierra al salir al telón. «Todas las políticas» sale como botón aparte o falta «Asesoría por WhatsApp».',
+  noError: '<b>Desborde del header entre 1104 y ~1170 px (P2 residual):</b> los íconos no caben en la fila: hay 3 px de scroll horizontal y la bolsa queda pegada al borde. Venía de antes de RS-004; va a RS-005 o a un <code>/fix</code>. Pruébalo a 390, 720 y 1440 px, no en ese rango. <b>Logos de pago a color:</b> en DEV salen en su placa blanca, porque get-api aún no manda <code>image_white</code> ni <code>height</code>; en blanco solo se ven con la respuesta de ejemplo (3004).'
+},
+{
+  id: 'c7', tab: '7 · Textos desde el API con texto por defecto', titulo: '7 · Textos desde el API con texto por defecto (D19, D25)', fuente0: 'prod',
+  para: 'Algunos textos del header y de las secciones pasan al API, pero llevan un texto por defecto. En 3003 el API de DEV todavía no manda esos campos y salen los textos del diseño; en 3004 salen los de la respuesta de ejemplo.',
+  preparar: 'Servidor en <code>localhost:3003</code> y luego <code>localhost:3004</code>. Escritorio a 1440 px. Cambia la versión con el selector para ver de dónde sale cada texto.',
+  pasos: () => {
+    const f = ST.fuente, df = f === 'prod' ? 'df' : 'ap', u = `localhost:${PUERTO[f]}/`;
+    const cat = `<div class="s d">${cats(false, () => '', { prod: f === 'prod', tabs: ['Hombre', 'Mujer'] }).replace('class="vt df"', `class="vt ${df}"`)}</div>`;
+    const json = f === 'prod'
+      ? dev('API de DEV · header (lo que llega hoy)', `{<br>&nbsp;"navigation": { … },<br>&nbsp;<span class="r">/* sin "search_placeholder" */</span><br>&nbsp;<span class="r">/* en "Marcas": sin "title" ni "cta_text" */</span><br>}<br><span class="c">// el front usa su texto por defecto</span>`, 400, 170)
+      : dev('Respuesta de ejemplo · header.json', `{<br>&nbsp;"search_placeholder": <span class="g">"Busca tenis, marcas o gorras"</span>,<br>&nbsp;"Marcas": { "title": <span class="g">"Nuestras marcas"</span>,<br>&nbsp;&nbsp;"cta_text": <span class="g">"Ver todas las marcas"</span> }<br>}<br><span class="c">// los textos vienen del API</span>`, 400, 170);
+    return filaSuelta(`<div class="space-y-1">${leyenda}</div>`) + fila(
+      paso('ver', 'Buscador del header: «Busca tenis, marcas o gorras».', pant(u, hdr(false, { src: df }), { h: 90 })),
+      paso('toca', 'Pasa por «Marcas»: el panel dice «Nuestras marcas» y el enlace «Ver todas las marcas».', pant(u, `<div style="position:relative;height:760px">${hdr(false, { src: df, mega: 'marcas' })}${megaPanel('marcas', df)}</div>`, { h: 330 })),
+      paso('ver', 'En las categorías, el enlace dice «Ver todo para Hombre» (en Mujer, «Ver todo para Mujer»): sale el nombre de la ruta.', pant(u, cat, { h: 330 }))
+    ) + filaSuelta(json) + `<table class="t" style="max-width:760px"><tr><th>Texto</th><th>Dónde</th><th>3003 (API de DEV)</th><th>3004 (respuesta de ejemplo)</th></tr>
+      <tr><td>«Busca tenis, marcas o gorras»</td><td>Buscador</td><td>por defecto del front</td><td>del API (<code>search_placeholder</code>)</td></tr>
+      <tr><td>«Nuestras marcas» · «Ver todas las marcas»</td><td>Mega-menú Marcas</td><td>por defecto del front</td><td>del API (<code>title</code>, <code>cta_text</code>)</td></tr>
+      <tr><td>«Ver todo para {ruta}»</td><td>Categorías</td><td>por defecto del front</td><td>por defecto del front</td></tr>
+      <tr><td>«Ver marca»</td><td>Tarjetas de «Nuestras marcas»</td><td>no hay tarjetas (llegan con RS-016)</td><td>del API (<code>brandCta</code>)</td></tr></table>`;
+  },
+  pasa: 'En 3003 salen los textos del diseño: «Busca tenis, marcas o gorras», «Nuestras marcas», «Ver todas las marcas» y «Ver todo para {ruta}». En 3004 salen los de la respuesta de ejemplo. Nunca sale un campo vacío, «undefined» o el nombre de una variable.',
+  falla: 'El buscador, el panel de Marcas o el enlace de categorías salen vacíos, con «undefined» o con una clave en vez del texto. En 3004 el texto no cambia cuando el JSON de ejemplo lo cambia.',
+  noError: '<b>Las dos versiones se ven casi igual:</b> en 3003 y 3004 coinciden varios textos; lo que cambia es de dónde salen. <b>«Ver marca» en 3003:</b> solo aparece si llegan tarjetas de marcas destacadas sin su propio texto; hoy el API de DEV no las manda (RS-016).'
+},
+{
+  id: 'reg', tab: 'Regresión', titulo: 'Regresión',
+  html: () => `
+  <section class="rounded-xl border bg-white p-6 space-y-4 text-sm">
+    <h2 class="text-lg font-bold">Regresión: lo que no debe volver ni cambiar</h2>
+    <p class="text-gray-700">Compara con producción (<code>https://stirpe.co</code>) si dudas de cómo se veía antes. Aquí se mira lo que RS-004 podría romper en el resto de la tienda.</p>
+    ${fila(
+      paso('ver', 'El newsletter (en 3004) abre la ventana con el formulario completo de 6 campos; no se suscribe directo con el correo. Título «Tu pase a lo nuevo».',
+        pant('localhost:3004/', `<div style="position:relative;height:640px">${hdr(false)}${news(false, () => '')}<div class="mdl"><div class="box"><h2 class="t1">Tu pase a lo nuevo</h2><p class="ds">15% OFF en tu primera compra + acceso a drops exclusivos y toda la vibra Stirpe.</p><div style="margin-top:18px">${['Correo electrónico', 'Nombre completo', 'Teléfono celular', 'Fecha de cumpleaños'].map(l => `<div class="fld"><label>${l}</label>&nbsp;</div>`).join('')}<p class="small" style="margin-bottom:8px">Me interesa productos de · ( ) Hombre ( ) Mujer</p><p class="small" style="margin-bottom:12px">[ ] He leído y acepto la Política de Privacidad y Tratamiento de datos personales…</p><span class="btn">Suscribirme</span></div></div></div></div>`, { h: 430 })),
+      paso('no', 'En el build de PROD no debe haber respuesta de ejemplo: ni la carpeta <code>ejemplo</code> ni los textos de ejemplo en las portadas.',
+        dev('Terminal · build de PROD', `grep -rl "home-hombre\\|Respuesta de ejemplo" .output<br><span class="g">→ (vacío)</span><br>ls .output/public/ejemplo<br><span class="g">→ no existe</span>`, 340, 110))
+    )}
+    <ul class="list-disc pl-5 space-y-1">
+      <li><b>Rutas:</b> <code>/</code>, <code>/hombre-home</code> y <code>/mujer-home</code> siguen igual.</li>
+      <li><b>Analítica:</b> los <code>section.id</code> que manda el API siguen como ids del DOM y de los eventos (los informes de GA4 dependen de ellos). Home: <code>view_promotion</code> del banner con su id del API, <code>view_item_list</code> 18 y <code>view_promotion</code> por marca y de beneficios. <code>/hombre-home</code>: <code>view_item_list</code> 37, 35, 33, 31 y 29 y <code>view_promotion</code> de sus 4 banners.</li>
+      <li><b>Se conservan:</b> el cargador inicial, el botón flotante de WhatsApp y el enlace «Saltar al contenido».</li>
+      <li><b>Header y footer de RS-002, y tarjeta y cajón de RS-003:</b> siguen funcionando igual (la tarjeta y el cajón, como en el caso 4 y en la guía de RS-003).</li>
+      <li><b>Newsletter:</b> abre la ventana con el formulario completo; no suscribe directo con el correo como en la maqueta.</li>
+      <li><b>Las demás páginas no cambian de margen:</b> catálogo, detalle y el resto siguen con el margen de siempre (es de RS-005).</li>
+      <li><b>Mocks de header y footer de RS-002:</b> solo se cargan con <code>API_MOCK</code>.</li>
+    </ul>
+    <h3 class="font-bold pt-1">Conocidos, no son regresión de este caso</h3>
+    <ul class="list-disc pl-5 space-y-1 text-gray-700">
+      <li><b>La página de looks</b> (el enlace de «Compra el look») es de RS-013; los looks reales, de RS-020. El enlace puede no abrir una página real todavía.</li>
+      <li><b>Servir los tipos nuevos desde el API:</b> RS-014 y RS-016. <b>Sanear el HTML del texto SEO:</b> lo hace get-api; el front lo pinta como llega.</li>
+      <li><b>Test inestable que viene de RS-003:</b> <code>HojaCompraRapida.spec.ts</code> a veces deja <code>document is not defined</code> en <code>useCajonBolsa.ts:42</code>; al repetir, pasa. <b><code>nuxi typecheck</code> da 32 errores:</b> ya estaban antes de RS-004, no es gate.</li>
+      <li><b>Eventos de promoción</b> de la cabecera de portada y del texto SEO: no los mandan desde T6; queda a decisión del arquitecto.</li>
+      <li><b>LCP a 2,5 s:</b> es la meta del tren, en RS-021.</li>
+    </ul>
+    <div class="blq bg-blue-50 border border-blue-200"><b>Cómo reportar:</b> comentario en la tarjeta RS-004 con «Regresión: pasa» o «Regresión: falla», el navegador, el ancho y una captura.</div>
+  </section>`
+}
+];
+
+const bloque = (t, cls, txt) => txt ? `<div class="blq ${cls}"><b>${t}</b> ${txt}</div>` : '';
+
+function pintar(id) {
+  const c = CASOS.find(x => x.id === id);
+  if (ST.cur !== id) { ST.cur = id; ST.pag = 'home'; ST.fuente = c.fuente0 || 'prod'; }
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('tab-on', b.dataset.id === id));
+  const usaSel = id === 'c1' || id === 'c2';
+  const usaFuente = id === 'c7';
+  document.getElementById('cuerpo').innerHTML = c.html ? c.html() : `
+  <section class="rounded-xl border bg-white p-6 space-y-4">
+    <h2 class="text-lg font-bold">${c.titulo}</h2>
+    <p class="text-sm text-gray-700">${c.para}</p>
+    ${bloque('Preparar:', 'bg-gray-50 border', c.preparar)}
+    ${usaSel ? selPag() + aviso(c) : ''}
+    ${usaFuente ? `<div class="ctl"><span><b>Versión</b>${seg('fuente', [['prod', 'API de DEV · 3003'], ['ej', 'Respuesta de ejemplo · 3004']])}</span></div>` : ''}
+    ${(usaSel) ? leyenda : ''}
+    ${c.pasos(c)}
+    <div class="grid grid-cols-2 gap-3">
+      ${bloque('Pasa si:', 'bg-green-50 border border-green-200', c.pasa)}
+      ${bloque('Falla si:', 'bg-red-50 border border-red-200', c.falla)}
+    </div>
+    ${bloque('No es error:', 'bg-rose-50 border border-rose-200', c.noError)}
+    ${bloque('Cómo reportar:', 'bg-blue-50 border border-blue-200', `comentario en la tarjeta RS-004 con «Caso ${c.id.slice(1)}: pasa» o «Caso ${c.id.slice(1)}: falla», el navegador, el ancho y una captura.`)}
+  </section>`;
+  /* cada pantalla se desplaza hasta el bloque que se está mirando */
+  document.querySelectorAll('.vp').forEach(vp => {
+    const b = vp.dataset.foco; if (!b) return;
+    const el = vp.querySelector('[data-b="' + b + '"]'); if (!el) return;
+    vp.scrollTop = el.getBoundingClientRect().top - vp.getBoundingClientRect().top + vp.scrollTop - 4;
+  });
+  if (location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+
+document.getElementById('tabs').innerHTML = CASOS.map(c =>
+  `<button data-id="${c.id}" class="rounded-full border bg-white px-3 py-1 text-sm">${c.tab}</button>`).join('');
+document.addEventListener('click', e => {
+  const t = e.target.closest('#tabs button'); if (t) return pintar(t.dataset.id);
+  const s = e.target.closest('[data-ctl]'); if (s) { ST[s.dataset.ctl] = s.dataset.v; return pintar(ST.cur); }
+  const tb = e.target.closest('.tabx button'); if (tb) { /* las pestañas dibujadas también responden */
+    const box = tb.closest('.tabx'); box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === tb));
+    const g = tb.dataset.tab, sec = tb.closest('.cats'); const lista = { Hombre: ['Jeans', 'Tenis', 'Gorras', 'Chaquetas', 'Camisetas', 'Camisas'], Mujer: ['Jeans', 'Tenis', 'Faldas', 'Gorras', 'Chaquetas', 'Blusas'] }[g];
+    sec.querySelectorAll('.cgrid p').forEach((p, i) => p.textContent = lista[i]);
+    const vt = sec.querySelector('.vt'); if (vt) vt.textContent = 'Ver todo para ' + g;
+  }
+});
+pintar(CASOS.some(c => '#' + c.id === location.hash) ? location.hash.slice(1) : 'antes');
+</script>
+</body>
+</html>
