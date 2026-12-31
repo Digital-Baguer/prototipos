@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pago con Quac: mes de la primera cuota · antes y después</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9fafb;color:#111827;font:14px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 24px}
+header b{font-size:16px;display:block}
+header span{color:#4b5563;margin-right:18px;font-size:13px}
+main{padding:20px 24px;max-width:1100px;margin:auto}
+.tit{font-size:12px;font-weight:600;color:#6b7280;margin-bottom:6px}
+.sel{border:1px solid #d1d5db;border-radius:8px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;background:#fff;margin:0 6px 6px 0}
+.sel.on{background:#16a34a;color:#fff;border-color:#16a34a}
+#resumen{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px 16px;margin:12px 0 20px}
+.filas{display:flex;gap:48px;flex-wrap:wrap;justify-content:center}
+h2{font-size:15px;margin:0 0 10px}
+.tel{width:350px;border-radius:34px;border:8px solid #111827;background:#fff;padding:20px 18px 24px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.logo{text-align:center;color:#7633F7;font-weight:800;font-size:18px}
+.h{text-align:center;color:#2E1380;font-weight:700;font-size:20px;margin:10px 0 12px}
+.hero{border:1px solid #ddd0fb;border-radius:14px;background:linear-gradient(135deg,#fafaff,#f2ecfe);text-align:center;padding:12px;margin-bottom:16px;font-size:12px;color:#5b5b6b}
+.hero strong{display:block;color:#2E1380;font-size:25px;line-height:1.3}
+.hero em{font-style:normal;color:#7633F7}
+.lab{font-weight:700;font-size:13px;margin:0 0 8px}
+.plan{display:flex;gap:10px;border:2px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:13px}
+.plan.on{border-color:#2E1380;background:#F8F9FA}
+.plan i{width:13px;height:13px;border:1.5px solid #6b7280;border-radius:50%;flex:none;margin-top:3px}
+.plan.on i{border:4px solid #0b6bff}
+.plan b{display:block}
+.rec{font-size:10px;font-weight:400;background:#D7FDE5;color:#1A9D49;border-radius:5px;padding:3px 7px;margin-left:8px}
+.caja{border:2px solid #d1d5db;border-radius:6px;padding:10px;font-size:12.5px;margin-bottom:14px}
+.fecha{background:#F8F9FA;border-radius:8px;padding:12px;font-size:12.5px}
+mark.m{background:#fee2e2;color:inherit;border-radius:3px;padding:0 3px}
+mark.b{background:#bbf7d0;color:inherit;border-radius:3px;padding:0 3px}
+.pie{width:350px;font-size:13px;color:#374151;margin-top:10px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:4px;color:#fff;background:#16a34a}
+.tag.r{background:#fee2e2;color:#b91c1c}.tag.g{background:#e5e7eb;color:#374151}
+.regla{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px 18px;margin-top:26px}
+.regla ul{margin:6px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+<header>
+<b>Pago con Quac: mostrar el mes de la primera cuota en vez de «60 días»</b>
+<span>api-compras-quac · rama fix/plan-pago-mes-primera-cuota · 55221</span>
+<span>Caso real: compra de $539.820 a 9 cuotas, primera cuota el 02 de marzo de 2027</span>
+<span>Los casos de enero, agosto y «sin plazo» son de ejemplo</span>
+</header>
+<main>
+<div class="tit">Mes de la primera cuota del plan con plazo</div>
+<div id="sel"></div>
+<div id="resumen"></div>
+<div class="filas">
+<section><h2>Hoy en producción</h2><div class="tel" id="hoy"></div><div class="pie" id="pieHoy"></div></section>
+<section><h2>Con el ajuste</h2><div class="tel" id="nuevo"></div><div class="pie" id="pieNuevo"></div></section>
+</div>
+<div class="regla"><b>La regla</b>
+<ul>
+<li>El título dice «Paga en» y el mes de la primera cuota, con mayúscula inicial. El texto lleva el mismo mes completo, en minúscula.</li>
+<li>El mes sale de la fecha de la primera cuota que entrega el CRM: cambia solo.</li>
+<li>No cambian los valores, las fechas, el número de cuotas ni los otros dos planes.</li>
+</ul></div>
+</main>
+<script>
+const casos={
+ marzo:{t:'Marzo (caso real)',mes:'marzo',abr:'Mar',f:'02 de marzo, 2027'},
+ enero:{t:'Enero',mes:'enero',abr:'Jan',f:'02 de enero, 2028'},
+ agosto:{t:'Agosto',mes:'agosto',abr:'Aug',f:'02 de agosto, 2027'},
+ no:{t:'Cliente sin plan con plazo',mes:null}
+};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function pantalla(c,nuevo){
+ const k=nuevo?'b':'m';
+ const plazo=c.mes?`<div class="plan on"><i></i><div><b>Paga en <mark class="${k}">${nuevo?cap(c.mes):'60 días'}</mark></b>Paga tu primera cuota en <mark class="${k}">${nuevo?c.mes:c.abr}</mark>. Hasta 9 cuotas.</div></div>`:'';
+ const fin=c.mes?`<p class="lab" style="margin-top:16px">Selecciona número de cuotas</p><div class="caja">9 cuota quincenal de $77.293</div><div class="fecha">Fecha de primera cuota: <b>${c.f}</b></div>`:'';
+ return `<div class="logo">Quac</div><div class="h">Confirma tu compra</div><div class="hero">Pagas con Quac<strong>$539.820</strong><em>Valor de compra: <b>$539.820</b></em></div><p class="lab">Elige tu plan de pago</p><div class="plan"><i></i><div><b>0% interés<span class="rec">★ RECOMENDADO</span></b>Paga hasta en 5 cuotas sin ningún interés.</div></div>${plazo}<div class="plan"><i></i><div><b>Financiación Estándar</b>Paga cómodamente hasta en 18 cuotas</div></div>${fin}`;
+}
+function ver(id){
+ const c=casos[id],$=x=>document.getElementById(x);
+ document.querySelectorAll('.sel').forEach(b=>b.classList.toggle('on',b.dataset.v===id));
+ $('hoy').innerHTML=pantalla(c,false);$('nuevo').innerHTML=pantalla(c,true);
+ if(c.mes){
+  $('resumen').textContent=`Hoy el cliente lee «60 días» y el mes abreviado en inglés («${c.abr}»). Con el ajuste lee «${cap(c.mes)}» en el título y «${c.mes}» en el texto.`;
+  $('pieHoy').innerHTML='<span class="tag r">hoy</span>El cliente tiene que calcular cuándo empieza a pagar.';
+  $('pieNuevo').innerHTML='<span class="tag">cambia con el ajuste</span>El cliente ve el mes en que empieza a pagar.';
+ }else{
+  $('resumen').textContent='Si el CRM no ofrece plan con plazo, esa opción no aparece. La pantalla queda igual que hoy.';
+  $('pieHoy').innerHTML=$('pieNuevo').innerHTML='<span class="tag g">igual</span>Sin plan con plazo no hay nada que cambiar.';
+ }
+}
+document.getElementById('sel').innerHTML=Object.entries(casos).map(([k,c])=>`<button class="sel" data-v="${k}">${c.t}</button>`).join('');
+document.querySelectorAll('.sel').forEach(b=>b.onclick=()=>ver(b.dataset.v));
+ver(casos[location.hash.slice(1)]?location.hash.slice(1):'marzo');
+</script>
+</body>
+</html>
